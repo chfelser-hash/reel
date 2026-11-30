@@ -3,6 +3,9 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.0.2 – 2026-11-30
+- Reel läuft neu auf Port **8086** (statt 8085). Betrifft `Dockerfile` und `docker-compose.yml`: auf der NAS einmal von Hand `sudo git pull && sudo docker compose up -d --build`, danach `http://<IP-der-NAS>:8086` (und Cloudflare auf 8086 umstellen).
+
 ## 1.0.1 – 2026-11-30
 - Pathé Westside sperrt automatische Abfragen von Servern (Fehler 403). Reel fragt Pathé darum nicht mehr ab und zeigt es nicht als Fehler, sondern unter «Einstellungen → Quellen» und unten im Programm als Link zum Pathé-Programm. Pathé verschwindet aus der Kinoauswahl.
 - Neue Einstellung `SOURCES_OFF` in `docker-compose.yml` (Standard `pathe`): Quellen ausschalten bzw. mit leerem Wert wieder alle einschalten. `node server/fetch-once.js` prüft weiterhin alle Quellen, auch ausgeschaltete.

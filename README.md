@@ -44,13 +44,13 @@ Zeigt pro Quelle Filme und Vorstellungen oder den Fehler – ohne etwas zu speic
 
 1. [Node.js](https://nodejs.org) (LTS, ab Version 20) installieren.
 2. Repo herunterladen oder klonen.
-3. `start.bat` doppelklicken – der Browser öffnet <http://localhost:8085>. Beim ersten Start holt Reel nach 10 Sekunden das Programm (rund eine Minute).
+3. `start.bat` doppelklicken – der Browser öffnet <http://localhost:8086>. Beim ersten Start holt Reel nach 10 Sekunden das Programm (rund eine Minute).
 
 Alternativ im Terminal: `npm start` (Port ändern mit `set PORT=3000`).
 
 ## 2. Betrieb auf der Synology DS218+
 
-Gleich wie Flux und Bracket – **Container Manager** (DSM 7.2). Reel nutzt Port **8085** (Kässeli 8080, Reisli 8081, Bracket 8082, Flux 8084).
+Gleich wie Flux und Bracket – **Container Manager** (DSM 7.2). Reel nutzt Port **8086** (Kässeli 8080, Reisli 8081, Bracket 8082, Flux 8084).
 
 1. Per SSH auf die NAS und das Repo klonen:
    ```sh
@@ -65,14 +65,14 @@ Gleich wie Flux und Bracket – **Container Manager** (DSM 7.2). Reel nutzt Port
    - Pfad: `/docker/reel`
    - Quelle: «Vorhandene docker-compose.yml verwenden»
    - Erstellen – das Image wird auf der NAS gebaut und gestartet.
-3. Im Heimnetz `http://<IP-der-NAS>:8085` öffnen. Reel holt das Programm beim ersten Start von selbst; unter «Einstellungen → Quellen» siehst du, ob Quinnie, Cinedome und Rex grün sind.
+3. Im Heimnetz `http://<IP-der-NAS>:8086` öffnen. Reel holt das Programm beim ersten Start von selbst; unter «Einstellungen → Quellen» siehst du, ob Quinnie, Cinedome und Rex grün sind.
 
 Die Merkliste liegt in `/docker/reel/data` und wird von Hyper Backup mitgesichert, wenn der Ordner `docker` im Backup-Job ist. Zeitpunkt des nächtlichen Abrufs: `FETCH_AT` in `docker-compose.yml`.
 
 ## 3. Von unterwegs
 
-- **Tailscale / VPN:** `http://<NAS>:8085` – nichts weiter nötig.
-- **Cloudflare Tunnel:** Public Hostname anlegen (z.B. `reel.<deine-domain>`, Service HTTP, `<IP-der-NAS>:8085`) und – weil Reel kein Login hat – eine **Cloudflare-Access-Regel** davor, wie bei den anderen Diensten.
+- **Tailscale / VPN:** `http://<NAS>:8086` – nichts weiter nötig.
+- **Cloudflare Tunnel:** Public Hostname anlegen (z.B. `reel.<deine-domain>`, Service HTTP, `<IP-der-NAS>:8086`) und – weil Reel kein Login hat – eine **Cloudflare-Access-Regel** davor, wie bei den anderen Diensten.
 
 **Als App installieren:** Android (Chrome): Menü ⋮ → «App installieren». Windows (Edge/Chrome): Installieren-Symbol in der Adressleiste. Installieren klappt über HTTPS (Cloudflare oder der eigene Proxy).
 
@@ -101,5 +101,5 @@ Nur die Merkliste ist eigene Arbeit – das Programm holt Reel jede Nacht neu. B
 | Quellen | `server/sources/` – je eine Datei pro Kino-Anbieter; `server/normalize.js` vereinheitlicht und führt zusammen |
 | Oberfläche | `public/` – HTML/CSS/JavaScript-Module, PWA; Filter und Gruppieren in `public/js/reel.js` |
 | Daten | `data/reel.json` (Merkliste), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
-| Konfiguration | `PORT` (8085), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
+| Konfiguration | `PORT` (8086), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
 | Tests | `npm test` (schnell: Quellen, Zusammenführen, Filter), `npm run test:e2e` (API, Update, Browser – braucht Playwright), `npm run test:coverage` (alles mit Testabdeckung) |

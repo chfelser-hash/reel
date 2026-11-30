@@ -76,18 +76,18 @@ jobs:
         run: docker build -t reel-test .
       - name: Container starten und prüfen
         run: |
-          docker run -d --name reel -p 8085:8085 reel-test
+          docker run -d --name reel -p 8086:8086 reel-test
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8085/api/status; then echo; echo "Reel läuft"; exit 0; fi
+            if curl -fsS http://localhost:8086/api/status; then echo; echo "Reel läuft"; exit 0; fi
             sleep 1
           done
           docker logs reel
           exit 1
       - name: Wie auf der NAS mit eingebundenem Git-Ordner (Aktualisieren über die App)
         run: |
-          docker run -d --name reel2 -p 8086:8085 -v "$PWD":/app -e RESTART_ON_UPDATE=true reel-test
+          docker run -d --name reel2 -p 8087:8086 -v "$PWD":/app -e RESTART_ON_UPDATE=true reel-test
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8086/api/status; then echo; echo "Reel läuft (Git-Modus)"; exit 0; fi
+            if curl -fsS http://localhost:8087/api/status; then echo; echo "Reel läuft (Git-Modus)"; exit 0; fi
             sleep 1
           done
           docker logs reel2
