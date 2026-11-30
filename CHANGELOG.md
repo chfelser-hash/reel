@@ -3,6 +3,9 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.3.1 – 2026-11-30
+- Einstellungen → Konten: am Ende der Liste stand «null», wenn keine offenen Einladungslinks da waren.
+
 ## 1.3.0 – 2026-11-30
 - Konten mit Login: Reel darf jetzt über das Internet erreichbar sein (z.B. reel.felser.cc über den Cloudflare Tunnel). Neue Konten nur per Einladungslink (7 Tage gültig, einmal verwendbar); Passwörter nur als scrypt-Hash; angemeldet bleiben 6 Monate (Cookie nur für den Server lesbar, über https mit «Secure»); Bremse nach 10 Fehlversuchen.
 - Einrichten nach dem Update: Reel verlangt einmal einen Einrichtungscode aus dem Protokoll der NAS (`sudo docker logs reel`). Das erste Konto ist Admin und übernimmt die bisherige Merkliste und die ausgeblendeten Filme. Der alte Stand wird vorher als `data/backups/reel-vor-konten.json` gesichert.

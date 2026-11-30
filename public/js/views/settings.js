@@ -139,7 +139,7 @@ function users() {
     let r;
     try { r = await api('GET', '/api/users'); } catch (e) { box.replaceChildren(h('p', { class: 'form-error' }, e.message)); return; }
     const me = state.data.me;
-    box.replaceChildren(
+    fill(box,
       h('ul', { class: 'user-list' }, ...r.users.map((u) => h('li', { class: 'user' },
         h('div', { class: 'grow' },
           h('div', { class: 'source-name' }, u.name, u.admin ? h('span', { class: 'tag' }, ' Admin') : null, u.id === me.id ? h('span', { class: 'muted small' }, ' (du)') : null),

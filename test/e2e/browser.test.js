@@ -196,6 +196,7 @@ test('Freund einladen: eigenes Konto ohne Admin-Bereiche, abmelden, anmelden', {
   // Konto erscheint beim Admin
   await page.reload();
   await page.waitForSelector('#set-konten .user:has-text("Anna")');
+  assert.doesNotMatch(await page.locator('#set-konten').textContent(), /null|undefined/);
 });
 
 test('Keine Fehler in der Seite', () => {
