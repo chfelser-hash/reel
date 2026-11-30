@@ -3,15 +3,15 @@
 
 // ---------- Kinos ----------
 export const CINEMAS = [
-  { id: 'pathe', name: 'Pathé Westside', short: 'Pathé', group: 'Pathé', url: 'https://www.pathe.ch/de/kinos/pathe-westside' },
-  { id: 'cinedome', name: 'Cinedome Muri', short: 'Cinedome', group: 'blue Cinema', url: 'https://www.bluecinema.ch/de/cinemas/cinedome-bern' },
-  { id: 'bubenberg', name: 'cineBubenberg', short: 'Bubenberg', group: 'Quinnie', url: 'https://quinnie.ch/' },
-  { id: 'club', name: 'cineClub', short: 'cineClub', group: 'Quinnie', url: 'https://quinnie.ch/' },
-  { id: 'movie', name: 'cineMovie', short: 'cineMovie', group: 'Quinnie', url: 'https://quinnie.ch/' },
-  { id: 'camera', name: 'cineCamera', short: 'cineCamera', group: 'Quinnie', url: 'https://quinnie.ch/' },
-  { id: 'abc', name: 'cineABC', short: 'cineABC', group: 'Quinnie', url: 'https://quinnie.ch/' },
-  { id: 'rex', name: 'Rex', short: 'Rex', group: 'Rex', url: 'https://www.rexbern.ch/programm' },
-  { id: 'kellerkino', name: 'Kellerkino', short: 'Kellerkino', group: 'Rex', url: 'https://www.rexbern.ch/programm' },
+  { id: 'pathe', name: 'Pathé Westside', short: 'Pathé', group: 'Pathé', source: 'pathe', url: 'https://www.pathe.ch/en/cinemas/cinema-pathe-westside' },
+  { id: 'cinedome', name: 'Cinedome Muri', short: 'Cinedome', group: 'blue Cinema', source: 'cinedome', url: 'https://www.bluecinema.ch/de/cinemas/cinedome-bern' },
+  { id: 'bubenberg', name: 'cineBubenberg', short: 'Bubenberg', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
+  { id: 'club', name: 'cineClub', short: 'cineClub', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
+  { id: 'movie', name: 'cineMovie', short: 'cineMovie', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
+  { id: 'camera', name: 'cineCamera', short: 'cineCamera', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
+  { id: 'abc', name: 'cineABC', short: 'cineABC', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
+  { id: 'rex', name: 'Rex', short: 'Rex', group: 'Rex', source: 'rex', url: 'https://www.rexbern.ch/programm' },
+  { id: 'kellerkino', name: 'Kellerkino', short: 'Kellerkino', group: 'Rex', source: 'rex', url: 'https://www.rexbern.ch/programm' },
 ];
 
 // ---------- Sprache ----------

@@ -28,7 +28,8 @@ export function renderProgram(root) {
     activeFilters(),
     h('h1', { class: 'day-title' }, fmtDateLong(day, n.slice(0, 10)), h('span', { class: 'muted small' }, ` ${shows.length} Vorstellungen`)),
     !d.shows.length ? firstRun() : null,
-    shows.length ? (state.view === 'zeit' ? byTime(shows) : byFilm(shows)) : (d.shows.length ? noMatch() : null));
+    shows.length ? (state.view === 'zeit' ? byTime(shows) : byFilm(shows)) : (d.shows.length ? noMatch() : null),
+    elsewhere());
 }
 
 function dayBar(days, day) {
@@ -127,6 +128,14 @@ export function openFilters() {
     { label: 'Zurücksetzen', onClick: () => { setFilters({ ...DEFAULT_FILTERS, q: state.filters.q }); } },
     { label: 'Fertig', primary: true },
   ]);
+}
+
+/** Kinos, deren Programm Reel nicht holen kann (z.B. Pathé) – mit Link zum Kino */
+function elsewhere() {
+  const off = state.data.sources.filter((s) => s.off && s.url);
+  if (!off.length) return null;
+  return h('p', { class: 'elsewhere small' }, 'Nicht in Reel: ',
+    ...off.flatMap((s, i) => [i ? ' · ' : null, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.name} ↗`)]));
 }
 
 function noMatch() {

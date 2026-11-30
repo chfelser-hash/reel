@@ -33,7 +33,11 @@ export function renderSettings(root) {
 function sources(d) {
   return block('quellen', 'Quellen',
     h('p', { class: 'hint' }, /^\d\d:\d\d$/.test(d.fetchAt) ? `Reel holt das Programm jede Nacht um ${d.fetchAt} Uhr direkt bei den Kinos. Fällt eine Quelle aus, bleibt ihr letzter Stand stehen.` : 'Der nächtliche Abruf ist ausgeschaltet (FETCH_AT). Das Programm lässt sich hier von Hand holen.'),
-    h('ul', { class: 'sources' }, ...d.sources.map((s) => h('li', { class: 'source ' + (s.ok === false ? 'bad' : s.ok ? 'good' : 'none') },
+    h('ul', { class: 'sources' }, ...d.sources.map((s) => s.off ? h('li', { class: 'source off' },
+      h('span', { class: 'source-dot', 'aria-hidden': 'true' }, '↗'),
+      h('div', { class: 'grow' },
+        h('div', { class: 'source-name' }, s.name),
+        h('div', { class: 'small muted' }, s.reason, ' ', s.url ? h('a', { href: s.url, target: '_blank', rel: 'noopener' }, 'Zum Programm') : null))) : h('li', { class: 'source ' + (s.ok === false ? 'bad' : s.ok ? 'good' : 'none') },
       h('span', { class: 'source-dot', 'aria-hidden': 'true' }, s.ok === false ? '✕' : s.ok ? '✓' : '·'),
       h('div', { class: 'grow' },
         h('div', { class: 'source-name' }, s.name),

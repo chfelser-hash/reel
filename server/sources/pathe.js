@@ -5,6 +5,9 @@ import { makeLang, normAge } from '../normalize.js';
 
 export const id = 'pathe';
 export const name = 'Pathé Westside';
+export const url = 'https://www.pathe.ch/en/cinemas/cinema-pathe-westside';
+// Pathé sperrt automatische Abfragen von Servern (Fehler 403) – darum standardmässig aus (SOURCES_OFF)
+export const offReason = 'Pathé sperrt automatische Abfragen – das Programm gibt es direkt auf pathe.ch.';
 const BASE = 'https://www.pathe.ch';
 const CINEMA = 'cinema-pathe-westside';
 

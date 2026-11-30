@@ -5,6 +5,7 @@ import { parseLang, normAge } from '../normalize.js';
 
 export const id = 'rex';
 export const name = 'Rex und Kellerkino';
+export const url = 'https://www.rexbern.ch/programm';
 const API = 'https://backbone.rexbern.ch/api';
 const WEB = 'https://www.rexbern.ch';
 

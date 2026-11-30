@@ -3,7 +3,7 @@
 Das Kinoprogramm der Stadt Bern auf einen Blick – Geschwister von [Kässeli](https://github.com/chfelser-hash/kaesseli), [Reisli](https://github.com/chfelser-hash/reisli), [Bracket](https://github.com/chfelser-hash/bracket) und [Flux](https://github.com/chfelser-hash/flux).
 Läuft im Browser auf Handy und PC, das Programm holt die eigene Synology NAS jede Nacht direkt bei den Kinos.
 
-**Kinos:** Quinnie (cineBubenberg, cineClub, cineMovie, cineCamera, cineABC), Pathé Westside, Cinedome Muri (blue Cinema), Rex und Kellerkino.
+**Kinos:** Quinnie (cineBubenberg, cineClub, cineMovie, cineCamera, cineABC), Cinedome Muri (blue Cinema), Rex und Kellerkino. **Pathé Westside** sperrt automatische Abfragen von Servern (Fehler 403) – Reel zeigt dafür einen Link zum Pathé-Programm (siehe `SOURCES_OFF`).
 
 - **Programm** – Tag wählen, dann jeder Film einmal mit allen Zeiten in allen Kinos (oder umgeschaltet: alle Vorstellungen nach Uhrzeit). Ein Tipp auf eine Zeit öffnet die Ticketseite des Kinos. Suche nach Titel, Regie und Darstellern.
 - **Filter** – Kinos, Sprache (Deutsch / Originalversion), Beginn (ab 17, 19, 21 Uhr), Format (3D, IMAX, 4DX), Genre. Bleiben auf dem Gerät gespeichert.
@@ -25,7 +25,7 @@ Reel liest nur, was die Kinos auf ihren eigenen Webseiten veröffentlichen – �
 | Quelle | Kinos | Abfrage |
 |---|---|---|
 | quinnie.ch | cineBubenberg, cineClub, cineMovie 1–3, cineCamera, cineABC | Programm als JSON (WordPress, mit Sicherheits-Token der Startseite), pro Film die Detailseite für Saal, Sprache und Angaben |
-| pathe.ch | Pathé Westside | JSON: Filme des Kinos, pro Film Angaben und Vorstellungen |
+| pathe.ch | Pathé Westside | JSON: Filme des Kinos, pro Film Angaben und Vorstellungen – **standardmässig aus**, weil Pathé Abfragen von Servern sperrt |
 | bluecinema.ch | Cinedome Muri | JSON: alle Vorstellungen und Filme in einer Abfrage |
 | backbone.rexbern.ch | Rex 1, Rex 2, Kellerkino | JSON: Säle, Agenda der nächsten 14 Tage, pro Film die Angaben (mit Sprache pro Vorstellung) |
 
@@ -65,7 +65,7 @@ Gleich wie Flux und Bracket – **Container Manager** (DSM 7.2). Reel nutzt Port
    - Pfad: `/docker/reel`
    - Quelle: «Vorhandene docker-compose.yml verwenden»
    - Erstellen – das Image wird auf der NAS gebaut und gestartet.
-3. Im Heimnetz `http://<IP-der-NAS>:8085` öffnen. Reel holt das Programm beim ersten Start von selbst; unter «Einstellungen → Quellen» siehst du, ob alle vier Quellen grün sind.
+3. Im Heimnetz `http://<IP-der-NAS>:8085` öffnen. Reel holt das Programm beim ersten Start von selbst; unter «Einstellungen → Quellen» siehst du, ob Quinnie, Cinedome und Rex grün sind.
 
 Die Merkliste liegt in `/docker/reel/data` und wird von Hyper Backup mitgesichert, wenn der Ordner `docker` im Backup-Job ist. Zeitpunkt des nächtlichen Abrufs: `FETCH_AT` in `docker-compose.yml`.
 
@@ -101,5 +101,5 @@ Nur die Merkliste ist eigene Arbeit – das Programm holt Reel jede Nacht neu. B
 | Quellen | `server/sources/` – je eine Datei pro Kino-Anbieter; `server/normalize.js` vereinheitlicht und führt zusammen |
 | Oberfläche | `public/` – HTML/CSS/JavaScript-Module, PWA; Filter und Gruppieren in `public/js/reel.js` |
 | Daten | `data/reel.json` (Merkliste), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
-| Konfiguration | `PORT` (8085), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
+| Konfiguration | `PORT` (8085), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
 | Tests | `npm test` (schnell: Quellen, Zusammenführen, Filter), `npm run test:e2e` (API, Update, Browser – braucht Playwright), `npm run test:coverage` (alles mit Testabdeckung) |

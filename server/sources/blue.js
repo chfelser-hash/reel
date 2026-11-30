@@ -4,6 +4,7 @@ import { makeLang, normAge, parseLang } from '../normalize.js';
 
 export const id = 'cinedome';
 export const name = 'Cinedome Muri';
+export const url = 'https://www.bluecinema.ch/de/cinemas/cinedome-bern';
 const BASE = 'https://www.bluecinema.ch';
 export const CINEMA_ID = '231ac792-6dab-4f2e-babe-c78dd0221a18';
 

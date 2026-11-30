@@ -17,7 +17,7 @@ export async function startServer() {
   const fixtures = path.join(dataDir, 'fixtures');
   fs.cpSync(path.join(ROOT, 'test/fixtures'), fixtures, { recursive: true });
   const port = 18000 + Math.floor(Math.random() * 20000);
-  Object.assign(process.env, { PORT: String(port), DATA_DIR: path.join(dataDir, 'data'), HOST: '127.0.0.1', REEL_FIXTURES: fixtures, FETCH_AT: 'off' });
+  Object.assign(process.env, { PORT: String(port), DATA_DIR: path.join(dataDir, 'data'), HOST: '127.0.0.1', REEL_FIXTURES: fixtures, FETCH_AT: 'off', SOURCES_OFF: process.env.TEST_SOURCES_OFF ?? '' });
   const log = [];
   const orig = console.log;
   console.log = (...a) => log.push(a.join(' '));

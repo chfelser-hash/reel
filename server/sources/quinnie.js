@@ -7,6 +7,7 @@ import { parseLang, normAge } from '../normalize.js';
 
 export const id = 'quinnie';
 export const name = 'Quinnie';
+export const url = 'https://quinnie.ch/';
 const BASE = 'https://quinnie.ch';
 
 // Kino-Nummern bei Quinnie → Kino in Reel

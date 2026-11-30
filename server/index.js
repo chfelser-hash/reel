@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
 import { createUpdater, parseChangelog } from './update.js';
-import { createFetcher, buildProgram } from './fetcher.js';
+import { createFetcher, buildProgram, offFromEnv } from './fetcher.js';
 import { createGetter, createFixtureGetter, zurichNow } from './util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +26,7 @@ const FETCH_AT = process.env.FETCH_AT || '04:30';
 
 const store = new Store(DATA_DIR);
 const get = process.env.REEL_FIXTURES ? createFixtureGetter(path.resolve(process.env.REEL_FIXTURES)) : createGetter();
-const fetcher = createFetcher({ store, get });
+const fetcher = createFetcher({ store, get, off: offFromEnv() });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -79,7 +79,7 @@ function readBody(req, limit = 64 * 1024) {
 let cache = null;
 function program() {
   const now = zurichNow();
-  if (!cache || cache.rev !== store.rev || cache.date !== now.date) cache = { rev: store.rev, date: now.date, ...buildProgram(store, fetcher.sources, now) };
+  if (!cache || cache.rev !== store.rev || cache.date !== now.date) cache = { rev: store.rev, date: now.date, ...buildProgram(store, fetcher.sources, now, fetcher.off) };
   return cache;
 }
 

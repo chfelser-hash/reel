@@ -3,6 +3,10 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.0.1 – 2026-11-30
+- Pathé Westside sperrt automatische Abfragen von Servern (Fehler 403). Reel fragt Pathé darum nicht mehr ab und zeigt es nicht als Fehler, sondern unter «Einstellungen → Quellen» und unten im Programm als Link zum Pathé-Programm. Pathé verschwindet aus der Kinoauswahl.
+- Neue Einstellung `SOURCES_OFF` in `docker-compose.yml` (Standard `pathe`): Quellen ausschalten bzw. mit leerem Wert wieder alle einschalten. `node server/fetch-once.js` prüft weiterhin alle Quellen, auch ausgeschaltete.
+
 ## 1.0.0 – 2026-11-30
 - Erste Version: Kinoprogramm von Quinnie (cineBubenberg, cineClub, cineMovie, cineCamera, cineABC), Pathé Westside, Cinedome Muri, Rex und Kellerkino – jede Nacht um 04:30 direkt bei den Kinos geholt, gleiche Filme zusammengeführt.
 - Programm nach Film gruppiert oder nach Uhrzeit, Tagesleiste, Suche, Filter (Kinos, Sprache, Beginn, Format, Genre); ein Tipp auf die Zeit öffnet die Ticketseite.

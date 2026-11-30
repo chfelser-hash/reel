@@ -19,3 +19,5 @@ services:
       - RESTART_ON_UPDATE=true
       # Programm jede Nacht um diese Zeit holen (Zürcher Zeit); «off» schaltet den Abruf aus
       - FETCH_AT=04:30
+      # Ausgeschaltete Quellen (kommagetrennt). Pathé sperrt automatische Abfragen – leer lassen = alle Quellen abfragen
+      - SOURCES_OFF=pathe

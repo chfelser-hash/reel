@@ -12,7 +12,7 @@ import * as quinnie from '../server/sources/quinnie.js';
 import * as pathe from '../server/sources/pathe.js';
 import * as blue from '../server/sources/blue.js';
 import * as rex from '../server/sources/rex.js';
-import { createFetcher, buildProgram, SOURCES } from '../server/fetcher.js';
+import { createFetcher, buildProgram, SOURCES, offFromEnv } from '../server/fetcher.js';
 import { Store, migrate } from '../server/store.js';
 import * as R from '../public/js/reel.js';
 
@@ -281,6 +281,30 @@ test('Abruf: Fehler einer Quelle lässt den alten Stand stehen; Programm ab heut
   assert.match(again.snapshot('test'), /^test-/);
   assert.ok(again.listBackups().length >= 1);
   assert.equal(SOURCES.length, 4);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Ausgeschaltete Quelle (Pathé): nicht geholt, nur als Link, Kinos ausgeblendet', async () => {
+  assert.deepEqual([...offFromEnv(undefined)], ['pathe']);
+  assert.deepEqual([...offFromEnv('')], []);
+  assert.deepEqual([...offFromEnv(' pathe , rex ')], ['pathe', 'rex']);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-off-'));
+  const store = new Store(dir);
+  const off = offFromEnv('pathe');
+  const calls = [];
+  const logged = (g) => async (url, o) => { calls.push(url); return g(url, o); };
+  await createFetcher({ store, get: logged(get), off, log: () => {} }).run();
+  assert.ok(calls.length > 0);
+  assert.ok(!calls.some((u) => u.includes('pathe.ch')), 'Pathé wird nicht abgefragt');
+  const p = buildProgram(store, SOURCES, zurichNow(), off);
+  const pa = p.sources.find((s) => s.id === 'pathe');
+  assert.equal(pa.off, true);
+  assert.match(pa.url, /pathe\.ch/);
+  assert.match(pa.reason, /sperrt/);
+  assert.ok(!p.cinemas.some((c) => c.id === 'pathe'));
+  assert.equal(p.cinemas.length, 8);
+  assert.ok(!p.shows.some((s) => s.source === 'pathe'));
+  assert.equal(p.sources.find((s) => s.id === 'rex').url, 'https://www.rexbern.ch/programm');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

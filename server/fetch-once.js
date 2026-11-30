@@ -6,6 +6,7 @@ import { createGetter, zurichNow } from './util.js';
 const get = createGetter();
 const today = zurichNow().date;
 let failed = 0;
+// Hier werden bewusst alle Quellen geprüft, auch ausgeschaltete (SOURCES_OFF) – so sieht man, ob z.B. Pathé wieder geht
 await Promise.all(SOURCES.map(async (s) => {
   const t = Date.now();
   try {
