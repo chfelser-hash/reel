@@ -123,6 +123,8 @@ test('Titel: Schlüssel, Teile, Schreibweise', () => {
   assert.equal(titleKey('Straße'), 'strasse');
   assert.deepEqual(titleKeys('The Hunger Games: Sunrise on the Reaping', '', null), ['the hunger games sunrise on the reaping', 'the hunger games', 'sunrise on the reaping']);
   assert.deepEqual(titleKeys('Up: Go'), ['up go']); // zu kurze Teile zählen nicht
+  assert.deepEqual(titleKeys('De Rägebogefisch'), ['de ragebogefisch', 'de raegebogefisch']);
+  assert.ok(titleKeys('DE RAEGEBOGEFISCH').includes('de raegebogefisch'));
   assert.equal(smartCase('DIE TRIBUTE VON PANEM - SUNRISE ON THE REAPING'), 'Die Tribute von Panem - Sunrise on the Reaping');
   assert.equal(smartCase('ROCKY II'), 'Rocky II');
   assert.equal(smartCase("L'ÉTÉ DERNIER"), "L'été Dernier");
@@ -150,6 +152,12 @@ test('Zusammenführen: gleiche Titel ja, widersprüchliche Dauer oder Jahr nein'
     { source: 'quinnie', films: [{ ext: 'q1', title: 'KALT', duration: 140 }], shows: [] },
   ]);
   assert.deepEqual(Object.keys(r.films).sort(), ['kalt', 'kalt-2', 'remake', 'remake-2']);
+  // ä = ae: «De Rägebogefisch» (blue) und «DE RAEGEBOGEFISCH» (Quinnie) sind derselbe Film
+  const u = mergeAll([
+    { source: 'cinedome', films: [{ ext: 'b', title: 'De Rägebogefisch', duration: 69 }], shows: [] },
+    { source: 'quinnie', films: [{ ext: 'q', title: 'DE RAEGEBOGEFISCH', duration: 70 }], shows: [] },
+  ]);
+  assert.deepEqual(Object.values(u.films).map((x) => x.title), ['De Rägebogefisch']);
   assert.equal(r.films.kalt.poster, 'p.jpg');
   assert.deepEqual(Object.keys(r.films.kalt.links), []);
   assert.deepEqual(r.shows.map((s) => [s.film, s.source]), [['kalt', 'pathe'], ['kalt', 'rex']]);

@@ -103,14 +103,19 @@ export function titleKey(t) {
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
 /** Mögliche Schlüssel eines Titels: ganzer Titel und – bei Haupt- und Untertitel – beide Teile (wenn lang genug) */
+/** Umlaute ausgeschrieben («Rägebogefisch» → «Raegebogefisch»), damit beide Schreibweisen zusammenfinden */
+const spellUmlauts = (t) => String(t || '').replace(/[äÄ]/g, 'ae').replace(/[öÖ]/g, 'oe').replace(/[üÜ]/g, 'ue');
+
 export function titleKeys(...titles) {
   const keys = new Set();
-  for (const t of titles) {
+  for (const raw of titles) {
+   for (const t of [raw, spellUmlauts(raw)]) {
     const k = titleKey(t);
     if (!k) continue;
     keys.add(k);
     const parts = String(t).split(/\s[-–]\s|:\s/);
     if (parts.length > 1) for (const p of parts) { const pk = titleKey(p); if (pk.length >= 8) keys.add(pk); }
+   }
   }
   return [...keys];
 }

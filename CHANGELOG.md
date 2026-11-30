@@ -3,6 +3,9 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.2.1 – 2026-11-30
+- Gleiche Filme mit unterschiedlich geschriebenen Umlauten werden zusammengeführt («De Rägebogefisch» = «De Raegebogefisch») – bisher erschienen sie doppelt.
+
 ## 1.2.0 – 2026-11-30
 - Filme ausblenden: «⋯» beim Film (oder Knöpfe auf der Filmseite) → «Gesehen» oder «Interessiert mich nicht». Der Film verschwindet aus Programm, «Alle» und Vorschau – für alle Geräte. «Gesehen» nimmt ihn auch von der Merkliste.
 - Rückgängig: sofort über «Rückgängig» in der Meldung, auf der Filmseite («Wieder anzeigen») oder jederzeit unter «Merkliste → Ausgeblendet».
