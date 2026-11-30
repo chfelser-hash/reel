@@ -40,18 +40,57 @@ function loadFilters() {
 export function setSort(v) {
   state.sort = v;
   store('reel-sort', v);
+  savePrefs();
   render();
+}
+
+// ---------- Anzeige-Einstellungen im Konto (auf allen Geräten gleich) ----------
+// Auf dem Gerät bleibt eine Kopie (schneller Start, offline); massgebend ist der Stand im Konto.
+let prefsTimer = null;
+let savingPrefs = false; // solange gespeichert wird, keine älteren Stände vom Server übernehmen
+function savePrefs() {
+  clearTimeout(prefsTimer);
+  savingPrefs = true;
+  store('reel-prefs-dirty', '1'); // falls die Seite vor dem Speichern geschlossen wird: beim nächsten Start nachholen
+  prefsTimer = setTimeout(async () => {
+    const { q, ...filters } = state.filters;
+    try {
+      const r = await api('PUT', '/api/me/prefs', { filters, view: state.view, sort: state.sort });
+      state.prefsAt = r.prefs.at;
+      store('reel-prefs-dirty', null);
+    } catch { /* beim nächsten Start */ } finally { savingPrefs = false; }
+  }, 300);
+}
+
+/** Einstellungen aus dem Konto übernehmen (beim Start oder wenn ein anderes Gerät sie geändert hat) */
+function applyPrefs(p) {
+  if (savingPrefs) return;
+  // Noch nichts im Konto, oder hier geändert und noch nicht gespeichert: Stand dieses Geräts ins Konto
+  if (!p || (store('reel-prefs-dirty') && state.prefsAt === undefined)) {
+    if (state.prefsAt === undefined) { state.prefsAt = -1; savePrefs(); }
+    return;
+  }
+  if (p.at === state.prefsAt) return;
+  state.prefsAt = p.at;
+  state.filters = cleanFilters({ ...p.filters, q: state.filters.q });
+  state.view = p.view;
+  state.sort = p.sort;
+  store('reel-filters', JSON.stringify({ ...p.filters, v: 2 }));
+  store('reel-view', p.view);
+  store('reel-sort', p.sort);
 }
 
 export function setFilters(patch) {
   state.filters = cleanFilters({ ...state.filters, ...patch });
   const { q, ...keep } = state.filters; // Suche nicht dauerhaft merken
   store('reel-filters', JSON.stringify({ ...keep, v: 2 }));
+  if (!('q' in patch && Object.keys(patch).length === 1)) savePrefs();
   render();
 }
 export function setView(v) {
   state.view = v;
   store('reel-view', v);
+  savePrefs();
   render();
 }
 export function setDay(d) {
@@ -124,6 +163,7 @@ export async function refresh(force = false) {
   if (r.same) return;
   const wasFetching = d?.fetching;
   state.data = r;
+  applyPrefs(r.prefs);
   if (wasFetching && !r.fetching) toast('Programm aktualisiert');
   render();
 }
@@ -162,6 +202,7 @@ export const unhideFilm = (id) => act('DELETE', `/api/hidden/${encodeURIComponen
 /** Sitzung abgelaufen oder abgemeldet → Anmeldeseite */
 export function signedOut() {
   state.data = null;
+  state.prefsAt = undefined;
   state.status = { ...(state.status || {}), me: null };
   render();
 }
@@ -176,9 +217,16 @@ const main = () => document.getElementById('main');
 
 export function render() {
   // Einladungslink, Einrichten, Anmelden – ohne Daten
-  if (route() === 'einladung') { renderInvite(main(), routeArg()); return; }
-  if (state.status?.needsSetup) { renderSetup(main(), state.status); return; }
-  if (state.status && !state.status.me) { renderLogin(main()); return; }
+  // Schon angezeigte Formulare nicht neu aufbauen – sonst wäre Eingetipptes weg
+  const authView = route() === 'einladung' ? 'auth:einladung/' + routeArg() : state.status?.needsSetup ? 'auth:setup' : state.status && !state.status.me ? 'auth:login' : null;
+  if (authView) {
+    if (main().dataset.view === authView) return;
+    if (authView === 'auth:setup') renderSetup(main(), state.status);
+    else if (authView === 'auth:login') renderLogin(main());
+    else renderInvite(main(), routeArg());
+    main().dataset.view = authView;
+    return;
+  }
   if (!state.data) return;
   // Läuft gerade ein Dialog, nicht dazwischenfunken
   if (document.querySelector('dialog[open]')) { state.dirty = true; return; }

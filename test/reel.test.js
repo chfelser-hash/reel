@@ -14,7 +14,7 @@ import * as pathe from '../server/sources/pathe.js';
 import * as blue from '../server/sources/blue.js';
 import * as rex from '../server/sources/rex.js';
 import { createFetcher, buildProgram, SOURCES, offFromEnv } from '../server/fetcher.js';
-import { Store, migrate, cleanLists } from '../server/store.js';
+import { Store, migrate, cleanLists, cleanPrefs } from '../server/store.js';
 import * as R from '../public/js/reel.js';
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -371,6 +371,15 @@ test('Daten: Listen aufräumen, alter Stand (ohne Konten) wird übernommen', () 
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'reel.json'), 'utf8')).schema, 2);
   st.saveQuiet();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Anzeige-Einstellungen im Konto: aufräumen', () => {
+  assert.equal(cleanPrefs(null), null);
+  const p = cleanPrefs({ filters: { cinemas: ['rex', 'BÖSE<x>', 3], lang: 'xx', from: '19', formats: ['IMAX', 'VHS'], genre: 7 }, view: 'alle', sort: 'naechste', at: 5 });
+  assert.deepEqual(p, { filters: { cinemas: ['rex'], lang: 'ov', from: 19, formats: ['IMAX'], genre: '' }, view: 'alle', sort: 'naechste', at: 5 });
+  assert.deepEqual(cleanPrefs({}).filters, { cinemas: [], lang: 'ov', from: 0, formats: [], genre: '' });
+  assert.equal(cleanPrefs({ view: 'x' }).view, 'film');
+  assert.equal(migrate({ schema: 2, users: [{ id: 'u', name: 'A', hash: 'h', salt: 's', prefs: { view: 'zeit' } }] }).users[0].prefs.view, 'zeit');
 });
 
 test('Anmeldung: Passwort-Hash, Code, Namen, Cookies, Bremse', () => {

@@ -34,6 +34,27 @@ export function cleanLists(d) {
   return out;
 }
 
+/** Anzeige-Einstellungen eines Kontos (Kinos, Sprache, Beginn, Format, Genre, Ansicht, Sortierung) */
+const LANGS = ['all', 'de', 'ov'];
+const FROMS = [0, 17, 19, 21];
+const FORMATS = ['3D', 'IMAX', '4DX'];
+export function cleanPrefs(p) {
+  if (!p || typeof p !== 'object') return null;
+  const f = p.filters && typeof p.filters === 'object' ? p.filters : {};
+  return {
+    filters: {
+      cinemas: (Array.isArray(f.cinemas) ? f.cinemas : []).filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,30}$/.test(x)).slice(0, 30),
+      lang: LANGS.includes(f.lang) ? f.lang : 'ov',
+      from: FROMS.includes(Number(f.from)) ? Number(f.from) : 0,
+      formats: (Array.isArray(f.formats) ? f.formats : []).filter((x) => FORMATS.includes(x)),
+      genre: typeof f.genre === 'string' ? f.genre.slice(0, 40) : '',
+    },
+    view: ['film', 'zeit', 'alle'].includes(p.view) ? p.view : 'film',
+    sort: p.sort === 'naechste' ? 'naechste' : 'titel',
+    at: Number(p.at) || Date.now(),
+  };
+}
+
 /**
  * reel.json → Schema 2: Konten (je mit eigener Merkliste und ausgeblendeten Filmen), Einladungen, Sitzungen.
  * Ältere Stände (Schema 1, ohne Konten): Listen bleiben unter «legacy» und gehen beim Einrichten an das erste Konto.
@@ -50,7 +71,7 @@ export function migrate(d) {
     if (!u || typeof u.id !== 'string' || typeof u.hash !== 'string' || typeof u.salt !== 'string' || !u.name) continue;
     out.users.push({
       id: u.id, name: str(u.name, 30), hash: u.hash, salt: u.salt, admin: !!u.admin,
-      createdAt: Number(u.createdAt) || Date.now(), lastSeen: Number(u.lastSeen) || null, ...cleanLists(u),
+      createdAt: Number(u.createdAt) || Date.now(), lastSeen: Number(u.lastSeen) || null, prefs: cleanPrefs(u.prefs), ...cleanLists(u),
     });
   }
   const ids = new Set(out.users.map((u) => u.id));

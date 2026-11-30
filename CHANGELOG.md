@@ -3,6 +3,11 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.4.0 – 2026-11-30
+- Filter (Kinos, Sprache, Beginn, Format, Genre), Ansicht (Filme/Zeit/Alle) und Sortierung gehören jetzt zum Konto und gelten auf allen Geräten – einmal einstellen, auch auf einem neuen Handy nach dem Anmelden. Die bisherige Einstellung des Geräts wird beim ersten Öffnen ins Konto übernommen.
+- Einstellungen: «Programm anzeigen» entfernt – die Ansicht wählst du direkt im Programm (Filme | Zeit | Alle).
+- Anmelden/Einrichten: Eingetipptes geht nicht mehr verloren, wenn die Seite im Hintergrund aktualisiert.
+
 ## 1.3.1 – 2026-11-30
 - Einstellungen → Konten: am Ende der Liste stand «null», wenn keine offenen Einladungslinks da waren.
 

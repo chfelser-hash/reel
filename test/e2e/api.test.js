@@ -164,6 +164,13 @@ test('Einladung, eigene Listen pro Konto, Rechte', async () => {
   assert.equal(an.me.admin, false);
   assert.equal(an.sources[0].error, undefined, 'Fehler der Quellen nur für Admins');
   assert.equal(an.nextFetchAllowed, null);
+  // Anzeige-Einstellungen pro Konto
+  assert.equal(an.prefs, null);
+  const pr = await anna('PUT', '/api/me/prefs', { filters: { cinemas: ['rex', 'kellerkino'], lang: 'all' }, view: 'alle', sort: 'naechste' });
+  assert.equal(pr.status, 200);
+  assert.deepEqual((await anna('GET', '/api/data')).data.prefs.filters.cinemas, ['rex', 'kellerkino']);
+  assert.equal((await api('GET', '/api/data')).data.prefs, null, 'nur für Anna');
+  assert.equal((await apiClient(srv.base)('PUT', '/api/me/prefs', {})).status, 401);
   // keine Admin-Funktionen
   for (const [m, u] of [['POST', '/api/fetch'], ['GET', '/api/users'], ['POST', '/api/invites'], ['GET', '/api/update'], ['POST', '/api/update']]) {
     assert.equal((await anna(m, u, m === 'POST' ? {} : undefined)).status, 403, `${m} ${u}`);

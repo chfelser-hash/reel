@@ -6,7 +6,7 @@ Läuft im Browser auf Handy und PC, das Programm holt die eigene Synology NAS je
 **Kinos:** Quinnie (cineBubenberg, cineClub, cineMovie, cineCamera, cineABC), Cinedome Muri (blue Cinema), Rex und Kellerkino. **Pathé Westside** sperrt automatische Abfragen von Servern (Fehler 403) – Reel zeigt dafür einen Link zum Pathé-Programm (siehe `SOURCES_OFF`).
 
 - **Programm** – Tag wählen, dann jeder Film einmal mit allen Zeiten in allen Kinos (oder umgeschaltet: alle Vorstellungen nach Uhrzeit). Ein Tipp auf eine Zeit öffnet die Ticketseite des Kinos. Suche nach Titel, Regie und Darstellern.
-- **Filter** – Kinos, Sprache (Deutsch / Originalversion), Beginn (ab 17, 19, 21 Uhr), Format (3D, IMAX, 4DX), Genre. Bleiben auf dem Gerät gespeichert.
+- **Filter** – Kinos, Sprache (Deutsch / Originalversion), Beginn (ab 17, 19, 21 Uhr), Format (3D, IMAX, 4DX), Genre. Gehören zum Konto und gelten auf allen Geräten.
 - **Film** – Plakat, Inhalt, Regie, Darsteller, Trailer und alle Vorstellungen.
 - **Vorschau** – neu im Kino (Start in den letzten 7 Tagen) und demnächst (mit Kinostart und Vorpremieren).
 - **Merkliste** – Filme merken und sehen, wann und wo sie laufen. Gemeinsam für alle Geräte.

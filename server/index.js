@@ -5,7 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Store, HIDE_REASONS } from './store.js';
+import { Store, HIDE_REASONS, cleanPrefs } from './store.js';
 import { hashPassword, checkPassword, setupCode, sameCode, cleanName, cleanPassword, nameKey, token, sha256, newId, readCookie, sessionCookie, clientIp, createLimiter, COOKIE, SESSION_DAYS, INVITE_DAYS } from './auth.js';
 import { createUpdater, parseChangelog } from './update.js';
 import { createFetcher, buildProgram, offFromEnv } from './fetcher.js';
@@ -145,6 +145,7 @@ function publicData(user) {
     shows: p.shows,
     watch: user.watch,
     hidden: user.hidden,
+    prefs: user.prefs || null,
   };
 }
 
@@ -276,6 +277,13 @@ async function api(req, res, url) {
       d.sessions = d.sessions.filter((x) => x.userId !== user.id || x.hash === keep); // andere Geräte abmelden
     });
     return send(res, 200, { ok: true });
+  }
+
+  // ----- Anzeige-Einstellungen (pro Konto, auf allen Geräten gleich) -----
+  if (p === '/api/me/prefs' && method === 'PUT') {
+    const prefs = cleanPrefs({ ...(await readBody(req)), at: Date.now() });
+    store.mutate(() => { user.prefs = prefs; });
+    return send(res, 200, { prefs });
   }
 
   // ----- Merkliste (pro Konto) -----

@@ -1,6 +1,6 @@
 // Einstellungen: Quellen (Stand, Fehler, jetzt holen), Kinos und Startansicht, Über Reel / Aktualisieren.
-import { h, fill, chips, confirmDialog, modal, toast } from '../ui.js';
-import { state, api, act, setFilters, setView, logout } from '../app.js';
+import { h, fill, confirmDialog, modal, toast } from '../ui.js';
+import { state, api, act, setFilters, logout } from '../app.js';
 import { fmtDay } from '../reel.js';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -28,7 +28,6 @@ export function renderSettings(root) {
     admin ? sources(d) : null,
     admin ? users() : null,
     cinemas(d),
-    view(),
     about(d, admin));
 }
 
@@ -60,7 +59,7 @@ function cinemas(d) {
   const f = state.filters;
   const all = !f.cinemas.length;
   return block('kinos', 'Kinos im Programm',
-    h('p', { class: 'hint' }, 'Welche Kinos das Programm zeigt (gleich wie im Filter, gilt auf diesem Gerät). Nichts angehakt = alle.'),
+    h('p', { class: 'hint' }, 'Welche Kinos das Programm zeigt (gleich wie im Filter). Gilt für dein Konto auf allen Geräten. Nichts angehakt = alle.'),
     h('div', { class: 'checks cols' }, ...d.cinemas.map((c) => h('label', { class: 'pick' },
       h('input', { type: 'checkbox', checked: !all && f.cinemas.includes(c.id), onchange: (e) => {
         const set = new Set(state.filters.cinemas);
@@ -71,11 +70,6 @@ function cinemas(d) {
     all ? null : h('button', { class: 'btn small ghost', onclick: () => setFilters({ cinemas: [] }) }, 'Alle Kinos zeigen'));
 }
 
-function view() {
-  return block('ansicht', 'Programm anzeigen',
-    h('p', { class: 'hint' }, 'Nach Film gruppiert (jeder Film einmal mit allen Zeiten) oder nach Uhrzeit.'),
-    chips([{ value: 'film', label: 'Nach Film' }, { value: 'zeit', label: 'Nach Uhrzeit' }], state.view, setView));
-}
 
 // ---------- Über Reel / Aktualisieren ----------
 function about(d, admin) {
@@ -92,7 +86,7 @@ function about(d, admin) {
 function account(d) {
   return block('konto', 'Konto',
     h('p', null, 'Angemeldet als ', h('strong', null, d.me.name), d.me.admin ? h('span', { class: 'tag' }, ' Admin') : null),
-    h('p', { class: 'hint' }, 'Merkliste und ausgeblendete Filme gehören zu deinem Konto.'),
+    h('p', { class: 'hint' }, 'Merkliste, ausgeblendete Filme, Filter und Ansicht gehören zu deinem Konto und gelten auf allen Geräten.'),
     h('div', { class: 'row gap wrap' },
       h('button', { class: 'btn small', onclick: changePassword }, 'Passwort ändern'),
       h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmDialog('Abmelden', 'Auf diesem Gerät abmelden?', 'Abmelden')) logout(); } }, 'Abmelden')));

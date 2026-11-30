@@ -80,6 +80,20 @@ test('Filter: nur Deutsch, dann über das Filter-Schildchen wieder weg', { timeo
   await page.click('dialog button:has-text("Fertig")');
   await page.reload();
   await page.waitForSelector('.filter-tag:has-text("Kellerkino")');
+  // warten, bis die Einstellung im Konto gespeichert ist
+  for (let i = 0; i < 100; i++) {
+    if (await page.evaluate(async () => (await (await fetch('/api/data')).json()).prefs?.filters.cinemas.includes('kellerkino'))) break;
+    await page.waitForTimeout(100);
+  }
+  // … und auf einem anderen Gerät mit demselben Konto (gehört zum Konto)
+  const other = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-CH', timezoneId: 'Europe/Zurich' });
+  const p3 = await other.newPage();
+  await p3.goto(srv.base + '/');
+  await p3.fill('input[name=name]', 'Christoph');
+  await p3.fill('input[name=password]', 'geheim-123');
+  await p3.click('button:has-text("Anmelden")');
+  await p3.waitForSelector('.filter-tag:has-text("Kellerkino")');
+  await other.close();
   await page.click('.filter-tag');
 });
 

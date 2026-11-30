@@ -11,7 +11,6 @@ function page(root, title, intro, form) {
   document.getElementById('tabbar').replaceChildren();
   fill(document.getElementById('topbar'), h('span', { class: 'brand' }, h('img', { class: 'logo', src: '/icons/icon.svg', alt: '' }), h('span', null, 'Reel')));
   document.body.dataset.route = 'auth';
-  root.dataset.view = 'auth';
   fill(root, h('section', { class: 'auth' }, h('h1', null, title), intro ? h('p', { class: 'auth-intro' }, intro) : null, form));
   form.querySelector('input')?.focus();
 }
