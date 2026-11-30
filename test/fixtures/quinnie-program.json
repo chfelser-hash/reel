@@ -1,0 +1,15 @@
+{"success":true,"data":{"content":"<div></div>","movies":{
+"All":[
+ {"name":"NEBELHORN","eventID":500001,"image":"https://example.org/q/nebelhorn.jpg","filters":{"genres":[]},
+  "shows":[
+   {"date":"{{D0}}","time":"19:45","filters":{"versions":{"0":{"iD":10311}}},"showTime":"{{D0}}T19:45:00.000+01:00","siteID":100015,"showID":7000001,"eventID":500001},
+   {"date":"{{D1}}","time":"17:00","filters":{"versions":{"0":{"iD":10308}}},"showTime":"{{D1}}T17:00:00.000+01:00","siteID":100020,"showID":7000002,"eventID":500001},
+   {"date":"{{D2}}","time":"20:30","filters":{"versions":{"0":{"iD":10309}}},"showTime":"{{D2}}T20:30:00.000+01:00","siteID":100016,"showID":7000003,"eventID":500001}
+  ]},
+ {"name":"DER GLASGARTEN - SECOND HARVEST","eventID":500002,"image":"https://example.org/q/glas.jpg","filters":{},
+  "shows":[
+   {"date":"{{D1}}","time":"20:15","filters":{"versions":{"0":{"iD":100011}}},"showTime":"{{D1}}T20:15:00.000+01:00","siteID":100019,"showID":7000004,"eventID":500002}
+  ]}
+],
+"Today":[{"name":"NEBELHORN","eventID":500001,"image":"","shows":[]}]
+}}}

@@ -1,0 +1,18 @@
+{
+  "GET https://quinnie.ch/": "quinnie-home.html",
+  "POST https://quinnie.ch/wp-admin/admin-ajax.php": "quinnie-program.json",
+  "GET https://quinnie.ch/eventdetails/?eventID=500001": "quinnie-event-500001.html",
+  "GET https://quinnie.ch/eventdetails/?eventID=500002": "quinnie-event-500002.html",
+  "GET https://www.pathe.ch/api/cinema/cinema-pathe-westside/shows?language=de": "pathe-shows.json",
+  "GET https://www.pathe.ch/api/show/nebelhorn-90001?language=de": "pathe-film-nebelhorn.json",
+  "GET https://www.pathe.ch/api/show/nebelhorn-90001/showtimes/cinema-pathe-westside?language=de": "pathe-times-nebelhorn.json",
+  "GET https://www.pathe.ch/api/show/the-glass-orchard-second-harvest-90002?language=de": "pathe-film-glass.json",
+  "GET https://www.pathe.ch/api/show/the-glass-orchard-second-harvest-90002/showtimes/cinema-pathe-westside?language=de": "pathe-times-glass.json",
+  "GET https://www.pathe.ch/api/show/sternenstaub-90003?language=de": "pathe-film-sternenstaub.json",
+  "GET https://www.pathe.ch/api/show/sternenstaub-90003/showtimes/cinema-pathe-westside?language=de": "pathe-times-empty.json",
+  "GET https://www.bluecinema.ch/api/screenings/list?cinemaIds=231ac792-6dab-4f2e-babe-c78dd0221a18&locale=de": "blue.json",
+  "GET https://backbone.rexbern.ch/api/halls": "rex-halls.json",
+  "GET https://backbone.rexbern.ch/api/agenda-by-date/{{D0}}/14": "rex-agenda.json",
+  "GET https://backbone.rexbern.ch/api/movie/stille-wasser": "rex-movie-stille-wasser.json",
+  "GET https://backbone.rexbern.ch/api/movie/kalte-spur": "rex-movie-kalte-spur.json"
+}

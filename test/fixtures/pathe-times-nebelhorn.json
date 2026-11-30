@@ -1,0 +1,7 @@
+{"{{D0}}":[
+ {"time":"{{D0}} 14:00:00","version":"de","tags":["Allemand","DEFAULT"],"status":"available","refCmd":"https://s.pathe.ch/de/VWESS111111/booking","auditoriumName":"Westside 9","auditoriumCapacity":"278"},
+ {"time":"{{D0}} 20:15:00","version":"en-sub-de-fr","tags":["Anglais","imax"],"status":"available","refCmd":"https://s.pathe.ch/de/VWESS222222/booking","auditoriumName":"IMAX Westside"}
+],
+"{{D1}}":[
+ {"time":"{{D1}} 23:30:00","version":"sub-de","tags":["Anglais","3D"],"status":"available","refCmd":"https://s.pathe.ch/de/VWESS333333/booking","auditoriumName":"Westside 3"}
+]}

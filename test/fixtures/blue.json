@@ -1,0 +1,16 @@
+{"screenings":[
+ {"systemdata":{"documentId":3000001},"metadata":{"title":"Nebelhorn","movieReference":{"$ref":"document","reference":{"id":"4000001"}},"cinemaId":"231ac792-6dab-4f2e-babe-c78dd0221a18","screenFeatures":["Standard"],"printType":"2D","screeningLanguage":"DE",
+  "screeningData":{"id":"aaaa-1","screeningTimeFrom":"{{D0}}T16:00:00+01:00","language":"DE","subtitles":"","subtitles2":"","release":"2D / D","printType":"2D"},"screenData":{"name":"Cinedome 2"}}},
+ {"systemdata":{"documentId":3000002},"metadata":{"title":"Nebelhorn","movieReference":{"reference":{"id":"4000001"}},"cinemaId":"231ac792-6dab-4f2e-babe-c78dd0221a18","screenFeatures":["IMAX"],"printType":"IMAX 2D",
+  "screeningData":{"id":"aaaa-2","screeningTimeFrom":"{{D1}}T21:00:00+01:00","language":"EN","subtitles":"DE","subtitles2":"FR","release":"2D / E/d/f"},"screenData":{"name":"IMAX"}}},
+ {"systemdata":{"documentId":3000003},"metadata":{"title":"Die kleine Wolke","movieReference":{"reference":{"id":"4000002"}},"cinemaId":"231ac792-6dab-4f2e-babe-c78dd0221a18","screenFeatures":["Standard"],"printType":"2D",
+  "screeningData":{"id":"aaaa-3","screeningTimeFrom":"{{D0}}T10:30:00+01:00","language":"GSW","subtitles":"","subtitles2":""},"screenData":{"name":"Cinedome 7"}}},
+ {"systemdata":{"documentId":3000004},"metadata":{"title":"Anderes Kino","movieReference":{"reference":{"id":"4000002"}},"cinemaId":"anderes-kino",
+  "screeningData":{"id":"aaaa-4","screeningTimeFrom":"{{D0}}T12:00:00+01:00","language":"DE"}}}
+],
+"movies":[
+ {"systemdata":{"documentId":4000001},"metadata":{"title":"Nebelhorn","titleEn":"Foghorn","description":"Kurztext blue.","premiereDate":"2026-11-06T00:00:00.000Z",
+  "movieData":{"de":{"duration":113,"genres":[{"name":"Drama"},{"name":"Thriller"}],"posters":["https://example.org/b/nebelhorn.jpg"],"ratings":[{"value":"12"}],"director":"Anna Beispiel","filmCast":"Max Muster","yearOfProduction":"2026","country":"Schweiz","originalTitle":"Foghorn","description":"Ausführlicher Text von blue."}}}},
+ {"systemdata":{"documentId":4000002},"metadata":{"title":"Die kleine Wolke","premiereDate":"2026-10-01T00:00:00.000Z",
+  "movieData":{"de":{"duration":72,"genres":[{"name":"Animation"},{"name":"Familienfilm"}],"posters":[],"ratings":[{"value":"0"}],"yearOfProduction":"2026"}}}}
+]}

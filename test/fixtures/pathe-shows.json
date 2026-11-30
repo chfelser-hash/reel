@@ -1,0 +1,5 @@
+{"days":{"{{D0}}":{"upsell":null}},"shows":{
+ "nebelhorn-90001":{"days":{"{{D0}}":{"tags":["Allemand"]}},"isComingSoon":false,"isNew":true},
+ "the-glass-orchard-second-harvest-90002":{"days":{"{{D1}}":{}},"isComingSoon":false},
+ "sternenstaub-90003":{"days":{},"isComingSoon":true}
+}}

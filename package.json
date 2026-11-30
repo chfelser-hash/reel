@@ -1,0 +1,21 @@
+{
+  "name": "reel",
+  "version": "1.0.0",
+  "description": "Reel – das Kinoprogramm der Stadt Bern auf einen Blick (Quinnie, Pathé Westside, Cinedome, Rex, Kellerkino) als PWA – auf einer Synology NAS oder lokal betreibbar",
+  "private": true,
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "fetch": "node server/fetch-once.js",
+    "test": "node --test test/*.test.js",
+    "privacy": "node scripts/privacy-check.mjs",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e/*.test.js",
+    "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=server/** --test-coverage-include=public/js/reel.js --test-coverage-lines=80 --test-coverage-branches=65 --test-coverage-functions=75 test/*.test.js test/e2e/*.test.js"
+  },
+  "license": "MIT"
+}

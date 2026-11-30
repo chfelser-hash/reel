@@ -1,0 +1,108 @@
+// Die wichtigsten Wege im Browser (Handy-Grösse): Programm holen, Tag wählen, suchen, filtern,
+// Ansicht wechseln, Film öffnen, merken, Vorschau. Nur erfundene Kinodaten.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startServer } from './helpers.js';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+let srv, browser, page;
+const errors = [];
+
+before(async () => {
+  srv = await startServer();
+  browser = await chromium.launch();
+  page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'de-CH', timezoneId: 'Europe/Zurich' });
+  // Plakate der Testdaten zeigen auf example.org – nicht laden
+  await page.route(/example\.org/, (r) => r.abort());
+  page.on('pageerror', (e) => errors.push(String(e)));
+});
+after(async () => {
+  await browser?.close();
+  await srv?.stop();
+});
+
+test('Erster Start: Programm über die Einstellungen holen', { timeout: 60000 }, async () => {
+  await page.goto(srv.base + '/');
+  await page.waitForSelector('text=Noch kein Programm geholt.');
+  await page.click('text=Zu den Quellen');
+  await page.waitForSelector('#set-quellen');
+  await page.click('button:has-text("Jetzt aktualisieren")');
+  await page.waitForFunction(() => document.querySelectorAll('.source.good').length === 4, null, { timeout: 20000 });
+  assert.equal(await page.locator('.source.good').count(), 4);
+});
+
+test('Programm: Morgen, nach Film gruppiert, Suche', { timeout: 60000 }, async () => {
+  await page.click('.tab:has-text("Programm")');
+  await page.click('.day:has-text("Morgen")');
+  await page.waitForSelector('.film-card');
+  const titles = await page.locator('.film-card .film-title').allTextContents();
+  assert.deepEqual(titles, ['Nebelhorn', 'Rex Quiz', 'The Glass Orchard: Second Harvest']);
+  const neb = page.locator('.film-card', { hasText: 'Nebelhorn' });
+  assert.deepEqual(await neb.locator('.cinema-name').allTextContents(), ['Pathé', 'Cinedome', 'cineMovie']);
+  await page.fill('input.search', 'glass');
+  await page.waitForFunction(() => document.querySelectorAll('.film-card').length === 1);
+  assert.equal(await page.locator('input.search').inputValue(), 'glass', 'Suche behält den Text beim Tippen');
+  await page.fill('input.search', 'gibtsnicht');
+  await page.waitForSelector('text=Suche und Filter zurücksetzen');
+  await page.click('text=Suche und Filter zurücksetzen');
+  await page.waitForFunction(() => document.querySelectorAll('.film-card').length === 3);
+});
+
+test('Filter: nur Deutsch, dann über das Filter-Schildchen wieder weg', { timeout: 60000 }, async () => {
+  await page.click('.filter-btn');
+  await page.click('dialog .chip:has-text("Deutsch")');
+  await page.click('dialog button:has-text("Fertig")');
+  await page.waitForSelector('.filter-tag');
+  const chips = page.locator('.film-card .time');
+  const n = await chips.count();
+  assert.ok(n >= 1);
+  for (let i = 0; i < n; i++) assert.match(await chips.nth(i).getAttribute('class'), /\bde\b/);
+  assert.equal(await page.locator('.filter-btn .badge').textContent(), '1');
+  await page.click('.filter-tag');
+  await page.waitForFunction(() => !document.querySelector('.filter-tag'));
+  // Filter bleibt nach dem Neuladen (auf dem Gerät gespeichert) – hier: Kino wählen und neu laden
+  await page.click('.filter-btn');
+  await page.click('dialog label.pick:has-text("Kellerkino")');
+  await page.click('dialog button:has-text("Fertig")');
+  await page.reload();
+  await page.waitForSelector('.filter-tag:has-text("Kellerkino")');
+  await page.click('.filter-tag');
+});
+
+test('Ansicht nach Uhrzeit', { timeout: 60000 }, async () => {
+  await page.click('.day:has-text("Morgen")');
+  await page.click('.view-toggle .chip:has-text("Zeit")');
+  await page.waitForSelector('.timeline');
+  const times = await page.locator('.row-show .time strong').allTextContents();
+  assert.deepEqual(times, [...times].sort());
+  assert.equal(times.length, 6);
+  await page.click('.view-toggle .chip:has-text("Filme")');
+  await page.waitForSelector('.films');
+});
+
+test('Film öffnen, merken, Merkliste, Vorschau', { timeout: 60000 }, async () => {
+  await page.click('.film-card .film-title:has-text("Nebelhorn")');
+  await page.waitForSelector('.film-detail h1:has-text("Nebelhorn")');
+  assert.match(await page.locator('.facts').textContent(), /Foghorn/);
+  await page.click('.watch-btn');
+  await page.waitForSelector('.watch-btn.on');
+  await page.waitForSelector('.tab .badge:has-text("1")');
+  await page.click('.back');
+  await page.waitForSelector('.films');
+  await page.click('.tab:has-text("Merkliste")');
+  await page.waitForSelector('.film-card .film-title:has-text("Nebelhorn")');
+  assert.ok(await page.locator('.film-card .time').count() >= 1);
+  await page.click('.tab:has-text("Vorschau")');
+  await page.waitForSelector('.preview-card:has-text("Sternenstaub")');
+  assert.match(await page.locator('.preview-card', { hasText: 'Sternenstaub' }).textContent(), /ab /);
+  // Von der Merkliste nehmen (Stern im Programm)
+  await page.click('.tab:has-text("Merkliste")');
+  await page.click('.film-card .star.on');
+  await page.waitForSelector('text=Noch nichts gemerkt.');
+});
+
+test('Keine Fehler in der Seite', () => {
+  assert.deepEqual(errors, []);
+});

@@ -1,0 +1,10 @@
+{"success":true,"data":[
+ {"dateKey":"{{D0}}","items":[
+  {"id":9100001,"permalink":["/","filme","stille-wasser"],"isPerpetual":0,"title":"STILLE WASSER","byline":"Politkino!","start":"{{D0}}T18:00:00+01:00","ticketUrl":"https://www.advance-ticket.ch/omniticket/rexbern/111","halls":[1],"hallIcon":"1"},
+  {"id":9100002,"permalink":["/","filme","kalte-spur"],"isPerpetual":0,"title":"KALTE SPUR","byline":"","start":"{{D0}}T20:30:00+01:00","ticketUrl":"https://www.advance-ticket.ch/omniticket/rexbern/222","halls":[3],"hallIcon":"K"},
+  {"id":9100099,"permalink":["/","filme","dauerbrenner"],"isPerpetual":1,"title":"DAUERBRENNER","start":"{{D0}}T00:00:00+01:00","halls":[1]}
+ ]},
+ {"dateKey":"{{D1}}","items":[
+  {"id":9100003,"permalink":["/","veranstaltungen","rex-quiz"],"isPerpetual":0,"title":"REX QUIZ","byline":"","start":"{{D1}}T19:00:00+01:00","ticketUrl":null,"halls":[2],"hallIcon":"2"}
+ ]}
+]}
