@@ -1,5 +1,5 @@
 // Datenspeicher (Aufbau wie bei Kässeli, Reisli, Bracket und Flux), zwei JSON-Dateien im Datenordner:
-// - reel.json: Merkliste und ausgeblendete Filme – atomar geschrieben, tägliche Sicherung (30 Tage) in data/backups
+// - reel.json: Konten (mit Merkliste und ausgeblendeten Filmen), Einladungen, Sitzungen – atomar geschrieben, tägliche Sicherung (30 Tage) in data/backups
 // - programm.json: zuletzt erfolgreich geholtes Programm pro Quelle – wird jede Nacht neu geholt, darum ohne Sicherung
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,19 +16,55 @@ const readJson = (file, fallback) => {
 };
 
 export const HIDE_REASONS = ['seen', 'skip'];
+const str = (v, n) => String(v ?? '').slice(0, n);
 
-export function migrate(d) {
-  const out = { schema: 1, watch: [], hidden: [] };
+/** Merkliste und ausgeblendete Filme aufräumen (für jedes Konto gleich) */
+export function cleanLists(d) {
+  const out = { watch: [], hidden: [] };
   for (const x of Array.isArray(d?.hidden) ? d.hidden : []) {
     if (x && typeof x.id === 'string' && x.id && HIDE_REASONS.includes(x.reason) && !out.hidden.some((y) => y.id === x.id)) {
-      out.hidden.push({ id: x.id.slice(0, 100), title: String(x.title || '').slice(0, 200), reason: x.reason, at: Number(x.at) || Date.now() });
+      out.hidden.push({ id: x.id.slice(0, 100), title: str(x.title, 200), reason: x.reason, at: Number(x.at) || Date.now() });
     }
   }
   for (const w of Array.isArray(d?.watch) ? d.watch : []) {
     if (w && typeof w.id === 'string' && w.id && !out.watch.some((x) => x.id === w.id)) {
-      out.watch.push({ id: w.id.slice(0, 100), title: String(w.title || '').slice(0, 200), addedAt: Number(w.addedAt) || Date.now() });
+      out.watch.push({ id: w.id.slice(0, 100), title: str(w.title, 200), addedAt: Number(w.addedAt) || Date.now() });
     }
   }
+  return out;
+}
+
+/**
+ * reel.json → Schema 2: Konten (je mit eigener Merkliste und ausgeblendeten Filmen), Einladungen, Sitzungen.
+ * Ältere Stände (Schema 1, ohne Konten): Listen bleiben unter «legacy» und gehen beim Einrichten an das erste Konto.
+ */
+export function migrate(d) {
+  const out = { schema: 2, users: [], invites: [], sessions: [], legacy: null };
+  if (!d || typeof d !== 'object') return out;
+  if ((d.schema || 1) < 2) {
+    const l = cleanLists(d);
+    out.legacy = l.watch.length || l.hidden.length ? l : null;
+    return out;
+  }
+  for (const u of Array.isArray(d.users) ? d.users : []) {
+    if (!u || typeof u.id !== 'string' || typeof u.hash !== 'string' || typeof u.salt !== 'string' || !u.name) continue;
+    out.users.push({
+      id: u.id, name: str(u.name, 30), hash: u.hash, salt: u.salt, admin: !!u.admin,
+      createdAt: Number(u.createdAt) || Date.now(), lastSeen: Number(u.lastSeen) || null, ...cleanLists(u),
+    });
+  }
+  const ids = new Set(out.users.map((u) => u.id));
+  for (const i of Array.isArray(d.invites) ? d.invites : []) {
+    if (i && typeof i.token === 'string' && Number(i.expires) > Date.now() && (!i.userId || ids.has(i.userId))) {
+      out.invites.push({ token: i.token, userId: i.userId || null, note: str(i.note, 40), createdAt: Number(i.createdAt) || Date.now(), expires: Number(i.expires) });
+    }
+  }
+  for (const s of Array.isArray(d.sessions) ? d.sessions : []) {
+    if (s && typeof s.hash === 'string' && ids.has(s.userId) && Number(s.expires) > Date.now()) {
+      out.sessions.push({ hash: s.hash, userId: s.userId, createdAt: Number(s.createdAt) || Date.now(), expires: Number(s.expires) });
+    }
+  }
+  if (d.legacy) { const l = cleanLists(d.legacy); out.legacy = l.watch.length || l.hidden.length ? l : null; }
   return out;
 }
 
@@ -39,8 +75,10 @@ export class Store {
     this.programFile = path.join(dataDir, 'programm.json');
     this.backupDir = path.join(dataDir, 'backups');
     fs.mkdirSync(this.backupDir, { recursive: true });
-    this.data = migrate(readJson(this.file, {}));
-    if (!fs.existsSync(this.file)) writeAtomic(this.file, this.data);
+    const raw = readJson(this.file, null);
+    this.data = migrate(raw);
+    if (raw && (raw.schema || 1) < 2) fs.copyFileSync(this.file, path.join(this.backupDir, 'reel-vor-konten.json')); // alter Stand bleibt erhalten
+    if (!raw || (raw.schema || 1) < 2) writeAtomic(this.file, this.data);
     const p = readJson(this.programFile, {});
     this.program = { sources: p.sources && typeof p.sources === 'object' ? p.sources : {}, fetchedAt: p.fetchedAt || null };
     this.rev = Date.now();
@@ -56,7 +94,7 @@ export class Store {
     }
   }
 
-  /** Merkliste ändern: fn(data) ändert direkt, danach wird gespeichert */
+  /** Daten ändern: fn(data) ändert direkt, danach wird gespeichert */
   mutate(fn) {
     const r = fn(this.data);
     this.#dailyBackup();
@@ -66,6 +104,11 @@ export class Store {
   }
 
   /** Ergebnis einer Quelle speichern (bei Fehler bleiben die alten Daten stehen) */
+  /** Speichern ohne Tagessicherung und ohne neue Version (z.B. «zuletzt gesehen») */
+  saveQuiet() {
+    writeAtomic(this.file, this.data);
+  }
+
   setSource(id, entry) {
     this.program.sources[id] = { ...(this.program.sources[id] || {}), ...entry };
   }

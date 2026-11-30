@@ -13,7 +13,7 @@ Läuft im Browser auf Handy und PC, das Programm holt die eigene Synology NAS je
 - **Ausblenden** – «⋯» beim Film: «Gesehen» oder «Interessiert mich nicht». Wieder anzeigen über «Rückgängig», die Filmseite oder «Merkliste → Ausgeblendet».
 - **Einstellungen** – Stand jeder Quelle (wann zuletzt geholt, Fehler), «Jetzt aktualisieren», Kinos, Ansicht, Update.
 
-Bewusst **ohne Login**: Reel gehört ins Heimnetz, hinter Tailscale/VPN oder hinter Cloudflare Access (siehe unten). Keine externen Abhängigkeiten: nur Node.js.
+**Konten nur auf Einladung** (seit 1.3): Reel darf über das Internet erreichbar sein, z.B. für Freunde über den Cloudflare Tunnel. Jede Person hat eigene Merkliste und ausgeblendete Filme; Admins verwalten Quellen, Konten und Updates. Keine externen Abhängigkeiten: nur Node.js.
 
 > **Datenschutz:** Im Repo liegt kein persönlicher Wert. Der Ordner `data/` (Merkliste, geholtes Programm) ist per `.gitignore` ausgeschlossen.
 
@@ -66,14 +66,29 @@ Gleich wie Flux und Bracket – **Container Manager** (DSM 7.2). Reel nutzt Port
    - Pfad: `/docker/reel`
    - Quelle: «Vorhandene docker-compose.yml verwenden»
    - Erstellen – das Image wird auf der NAS gebaut und gestartet.
-3. Im Heimnetz `http://<IP-der-NAS>:8086` öffnen. Reel holt das Programm beim ersten Start von selbst; unter «Einstellungen → Quellen» siehst du, ob Quinnie, Cinedome und Rex grün sind.
+3. Im Heimnetz `http://<IP-der-NAS>:8086` öffnen. Reel fragt nach dem **Einrichtungscode** – er steht im Protokoll:
+   ```sh
+   sudo docker logs reel
+   ```
+   (Zeile «Einrichtungscode: XXXX-XXXX»). Name und Passwort wählen – dieses erste Konto ist Admin. Reel holt das Programm beim ersten Start von selbst; unter «Einstellungen → Quellen» siehst du, ob Quinnie, Cinedome und Rex grün sind.
 
 Die Merkliste liegt in `/docker/reel/data` und wird von Hyper Backup mitgesichert, wenn der Ordner `docker` im Backup-Job ist. Zeitpunkt des nächtlichen Abrufs: `FETCH_AT` in `docker-compose.yml`.
 
 ## 3. Von unterwegs
 
 - **Tailscale / VPN:** `http://<NAS>:8086` – nichts weiter nötig.
-- **Cloudflare Tunnel:** Public Hostname anlegen (z.B. `reel.<deine-domain>`, Service HTTP, `<IP-der-NAS>:8086`) und – weil Reel kein Login hat – eine **Cloudflare-Access-Regel** davor, wie bei den anderen Diensten.
+- **Cloudflare Tunnel:** Public Hostname anlegen (z.B. `reel.<deine-domain>`, Service HTTP, `<IP-der-NAS>:8086`). Cloudflare Access ist nicht nötig – Reel hat eigene Konten. Optional eine WAF-Regel «Land ≠ Schweiz → blockieren» gegen Bots (dann im Ausland nur über Tailscale).
+
+### Konten
+
+- **Freunde einladen:** «Einstellungen → Konten und Einladungen → Einladungslink erstellen». Der Link gilt 7 Tage und nur einmal; wer ihn öffnet, wählt Namen und Passwort.
+- **Passwort vergessen:** Beim Konto «Passwort-Link» erstellen und weitergeben – Merkliste bleibt, alle Geräte werden abgemeldet.
+- **Admin-Passwort vergessen** (und kein anderer Admin): auf der NAS
+  ```sh
+  sudo docker exec reel node server/reset-admin.js
+  ```
+  gibt einen Link zum Zurücksetzen aus. Geht nur direkt auf der NAS, nicht über das Internet.
+- **Sicherheit:** Passwörter nur als scrypt-Hash; Anmeldung per Cookie (nicht für Skripte lesbar, über https nur verschlüsselt, 6 Monate gültig); nach 10 Fehlversuchen 15 Minuten gesperrt (pro Adresse und pro Name); schreibende Aufrufe brauchen einen eigenen Header (Schutz gegen fremde Webseiten); «Jetzt aktualisieren» höchstens alle 30 Minuten; Links und Bilder aus den Quellen nur über https; Inhalte der Kinos werden nie als HTML eingefügt.
 
 **Als App installieren:** Android (Chrome): Menü ⋮ → «App installieren». Windows (Edge/Chrome): Installieren-Symbol in der Adressleiste. Installieren klappt über HTTPS (Cloudflare oder der eigene Proxy).
 
@@ -85,7 +100,7 @@ Die Merkliste liegt in `/docker/reel/data` und wird von Hyper Backup mitgesicher
 
 ## 4. Sicherung
 
-Nur Merkliste und ausgeblendete Filme sind eigene Arbeit – das Programm holt Reel jede Nacht neu. Bei der ersten Änderung des Tages wird `data/backups/reel-JJJJ-MM-TT.json` angelegt (30 Tage), zusätzlich vor jedem Update.
+Nur Konten, Merklisten und ausgeblendete Filme sind eigene Arbeit – das Programm holt Reel jede Nacht neu. Bei der ersten Änderung des Tages wird `data/backups/reel-JJJJ-MM-TT.json` angelegt (30 Tage), zusätzlich vor jedem Update. Die Sicherungen enthalten die Passwort-Hashes – nicht weitergeben.
 
 ## Qualität und Versionen
 
@@ -101,6 +116,6 @@ Nur Merkliste und ausgeblendete Filme sind eigene Arbeit – das Programm holt R
 | Server | `server/` – Node.js ohne Abhängigkeiten, REST-API unter `/api`, nächtlicher Abruf im Server (kein Cronjob nötig) |
 | Quellen | `server/sources/` – je eine Datei pro Kino-Anbieter; `server/normalize.js` vereinheitlicht und führt zusammen |
 | Oberfläche | `public/` – HTML/CSS/JavaScript-Module, PWA; Filter und Gruppieren in `public/js/reel.js` |
-| Daten | `data/reel.json` (Merkliste, ausgeblendete Filme), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
-| Konfiguration | `PORT` (8086), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
+| Daten | `data/reel.json` (Konten mit Merkliste und ausgeblendeten Filmen, Einladungen, Sitzungen), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
+| Konfiguration | `PORT` (8086), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `FETCH_COOLDOWN_MIN` (30), `LOGIN_MAX_FAILS` (10), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
 | Tests | `npm test` (schnell: Quellen, Zusammenführen, Filter), `npm run test:e2e` (API, Update, Browser – braucht Playwright), `npm run test:coverage` (alles mit Testabdeckung) |

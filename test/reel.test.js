@@ -7,13 +7,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode, htmlText, parseDate, toLocal, zurichNow, addDays, int, createGetter, createFixtureGetter } from '../server/util.js';
-import { parseLang, makeLang, normAge, normGenres, titleKey, titleKeys, smartCase, slug, mergeAll, originalGerman, CINEMAS } from '../server/normalize.js';
+import { parseLang, makeLang, normAge, normGenres, titleKey, titleKeys, smartCase, slug, mergeAll, originalGerman, safeUrl, CINEMAS } from '../server/normalize.js';
+import * as auth from '../server/auth.js';
 import * as quinnie from '../server/sources/quinnie.js';
 import * as pathe from '../server/sources/pathe.js';
 import * as blue from '../server/sources/blue.js';
 import * as rex from '../server/sources/rex.js';
 import { createFetcher, buildProgram, SOURCES, offFromEnv } from '../server/fetcher.js';
-import { Store, migrate } from '../server/store.js';
+import { Store, migrate, cleanLists } from '../server/store.js';
 import * as R from '../public/js/reel.js';
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -149,7 +150,7 @@ test('Originalsprache deutsch? (für «keine Synchronfassungen»)', () => {
 test('Zusammenführen: gleiche Titel ja, widersprüchliche Dauer oder Jahr nein', () => {
   const r = mergeAll([
     { source: 'rex', films: [{ ext: 'r1', title: 'KALT', duration: 90 }, { ext: 'r2', title: 'Remake', year: 1980 }], shows: [{ id: 'rex:1', film: 'r1', cinema: 'rex', start: '2030-01-01T20:00' }, { id: 'rex:x', film: 'fehlt', cinema: 'rex', start: '2030-01-01T21:00' }] },
-    { source: 'pathe', films: [{ ext: 'p1', title: 'Kalt', duration: 92, poster: 'p.jpg', genres: ['Drama'] }, { ext: 'p2', title: 'Remake', year: 2026 }], shows: [{ id: 'pathe:1', film: 'p1', cinema: 'pathe', start: '2030-01-01T18:00' }] },
+    { source: 'pathe', films: [{ ext: 'p1', title: 'Kalt', duration: 92, poster: 'https://x.example/p.jpg', genres: ['Drama'] }, { ext: 'p2', title: 'Remake', year: 2026 }], shows: [{ id: 'pathe:1', film: 'p1', cinema: 'pathe', start: '2030-01-01T18:00' }] },
     { source: 'quinnie', films: [{ ext: 'q1', title: 'KALT', duration: 140 }], shows: [] },
   ]);
   assert.deepEqual(Object.keys(r.films).sort(), ['kalt', 'kalt-2', 'remake', 'remake-2']);
@@ -171,7 +172,7 @@ test('Zusammenführen: gleiche Titel ja, widersprüchliche Dauer oder Jahr nein'
     { source: 'quinnie', films: [{ ext: 'b', title: 'Panem - Sunrise on the Reaping', duration: 120 }], shows: [] },
   ]);
   assert.equal(Object.keys(strict.films).length, 2);
-  assert.equal(r.films.kalt.poster, 'p.jpg');
+  assert.equal(r.films.kalt.poster, 'https://x.example/p.jpg');
   assert.deepEqual(Object.keys(r.films.kalt.links), []);
   assert.deepEqual(r.shows.map((s) => [s.film, s.source]), [['kalt', 'pathe'], ['kalt', 'rex']]);
   assert.equal(CINEMAS.length, 9);
@@ -339,13 +340,88 @@ test('Ausgeschaltete Quelle (Pathé): nicht geholt, nur als Link, Kinos ausgeble
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('Merkliste: Migration räumt auf', () => {
-  assert.deepEqual(migrate(null), { schema: 1, watch: [], hidden: [] });
-  const hm = migrate({ hidden: [{ id: 'a', reason: 'seen', title: 'A', at: 3 }, { id: 'a', reason: 'skip' }, { id: 'b', reason: 'egal' }, { id: 'c', reason: 'skip' }] });
-  assert.deepEqual(hm.hidden.map((x) => [x.id, x.reason]), [['a', 'seen'], ['c', 'skip']]);
-  const m = migrate({ watch: [{ id: 'a', title: 'A', addedAt: 5 }, { id: 'a' }, { id: '' }, null, { id: 7 }, { id: 'b' }] });
-  assert.deepEqual(m.watch.map((w) => w.id), ['a', 'b']);
-  assert.equal(m.watch[1].title, '');
+test('Daten: Listen aufräumen, alter Stand (ohne Konten) wird übernommen', () => {
+  assert.deepEqual(migrate(null), { schema: 2, users: [], invites: [], sessions: [], legacy: null });
+  const l = cleanLists({ watch: [{ id: 'a', title: 'A', addedAt: 5 }, { id: 'a' }, { id: '' }, null, { id: 7 }, { id: 'b' }], hidden: [{ id: 'a', reason: 'seen' }, { id: 'a', reason: 'skip' }, { id: 'b', reason: 'egal' }] });
+  assert.deepEqual(l.watch.map((w) => w.id), ['a', 'b']);
+  assert.deepEqual(l.hidden.map((x) => [x.id, x.reason]), [['a', 'seen']]);
+  // Schema 1 → Listen warten unter «legacy» auf das erste Konto
+  const m = migrate({ watch: [{ id: 'x' }], hidden: [] });
+  assert.deepEqual(m.legacy.watch.map((w) => w.id), ['x']);
+  assert.equal(migrate({ watch: [], hidden: [] }).legacy, null);
+  // Schema 2: kaputte Konten, abgelaufene Einladungen/Sitzungen fallen weg
+  const now = Date.now();
+  const d = migrate({
+    schema: 2,
+    users: [{ id: 'u1', name: 'A', hash: 'h', salt: 's', admin: true, watch: [{ id: 'f' }] }, { id: 'u2', name: 'kaputt' }],
+    invites: [{ token: 't1', expires: now + 1e6 }, { token: 't2', expires: now - 1 }, { token: 't3', userId: 'weg', expires: now + 1e6 }],
+    sessions: [{ hash: 'x', userId: 'u1', expires: now + 1e6 }, { hash: 'y', userId: 'u1', expires: now - 1 }],
+    legacy: { watch: [{ id: 'z' }] },
+  });
+  assert.deepEqual(d.users.map((u) => [u.id, u.watch.length]), [['u1', 1]]);
+  assert.deepEqual(d.invites.map((i) => i.token), ['t1']);
+  assert.deepEqual(d.sessions.map((x) => x.hash), ['x']);
+  assert.deepEqual(d.legacy.watch.map((w) => w.id), ['z']);
+  // Datei aus Version 1.2: alter Stand wird vor dem Umbau gesichert
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-mig-'));
+  fs.writeFileSync(path.join(dir, 'reel.json'), JSON.stringify({ schema: 1, watch: [{ id: 'alt' }], hidden: [] }));
+  const st = new Store(dir);
+  assert.equal(st.data.legacy.watch[0].id, 'alt');
+  assert.ok(fs.existsSync(path.join(dir, 'backups', 'reel-vor-konten.json')));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'reel.json'), 'utf8')).schema, 2);
+  st.saveQuiet();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Anmeldung: Passwort-Hash, Code, Namen, Cookies, Bremse', () => {
+  const pw = auth.hashPassword('geheim-123');
+  assert.equal(pw.hash.length, 128);
+  assert.equal(auth.checkPassword('geheim-123', pw), true);
+  assert.equal(auth.checkPassword('geheim-124', pw), false);
+  assert.equal(auth.checkPassword('egal', null), false);
+  assert.notEqual(auth.hashPassword('geheim-123').hash, pw.hash, 'eigenes Salz pro Passwort');
+  assert.match(auth.setupCode(), /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+  assert.equal(auth.sameCode('ab12-cd34', 'AB12CD34'), true);
+  assert.equal(auth.sameCode('AB12CD35', 'AB12CD34'), false);
+  assert.equal(auth.sameCode('', ''), false);
+  assert.equal(auth.sameCode('x', null), false);
+  assert.equal(auth.cleanName('  Anna   Muster '), 'Anna Muster');
+  assert.throws(() => auth.cleanName('A'), /2 bis 30/);
+  assert.throws(() => auth.cleanName('<b>xx'), /ungültige/);
+  assert.throws(() => auth.cleanPassword('kurz'), /mindestens 8/);
+  assert.throws(() => auth.cleanPassword('x'.repeat(201)), /zu lang/);
+  assert.equal(auth.nameKey(' Anna '), 'anna');
+  const req = (headers = {}) => ({ headers, socket: { remoteAddress: '::ffff:10.0.0.5' } });
+  assert.equal(auth.readCookie(req({ cookie: 'a=1; reel_session=abc%3D; b=2' }), 'reel_session'), 'abc=');
+  assert.equal(auth.readCookie(req(), 'reel_session'), null);
+  assert.match(auth.sessionCookie(req({ 'cf-visitor': '{"scheme":"https"}' }), 'x'), /; Secure$/);
+  assert.match(auth.sessionCookie(req(), null), /Max-Age=0$/);
+  assert.equal(auth.clientIp(req()), '10.0.0.5');
+  assert.equal(auth.clientIp(req({ 'cf-connecting-ip': '203.0.113.1' })), '203.0.113.1');
+  assert.equal(auth.sha256('a').length, 64);
+  assert.match(auth.newId(), /^[0-9a-f]{12}$/);
+  const lim = auth.createLimiter({ max: 2, windowMs: 60e3 });
+  lim.check('k');
+  lim.fail('k'); lim.fail('k');
+  assert.throws(() => lim.check('k'), /in 1 Minute nochmals/);
+  lim.reset('k');
+  lim.check('k');
+  const short = auth.createLimiter({ max: 1, windowMs: -1 });
+  short.fail('z'); short.fail('z');
+  short.check('z'); // abgelaufen → wieder frei
+});
+
+test('Links aus den Quellen: nur https', () => {
+  assert.equal(safeUrl('https://a.example/x y.jpg'), 'https://a.example/x%20y.jpg');
+  assert.equal(safeUrl('http://a.example/'), null);
+  assert.equal(safeUrl('javascript:alert(1)'), null);
+  assert.equal(safeUrl('https://a.example/"><script>'), null);
+  assert.equal(safeUrl(null), null);
+  const r = mergeAll([{ source: 'rex', films: [{ ext: 'x', title: 'X', poster: 'data:image/png;base64,AAA', trailer: 'javascript:1', url: 'http://unsicher' }], shows: [{ id: 's', film: 'x', cinema: 'rex', start: '2030-01-01T20:00', url: 'javascript:alert(1)' }] }]);
+  assert.equal(r.films.x.poster, undefined);
+  assert.equal(r.films.x.trailer, undefined);
+  assert.deepEqual(r.films.x.links, {});
+  assert.equal(r.shows[0].url, null);
 });
 
 // ---------- Oberfläche (reine Funktionen) ----------

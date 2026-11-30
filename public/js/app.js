@@ -6,6 +6,7 @@ import { renderFilm } from './views/film.js';
 import { renderPreview } from './views/preview.js';
 import { renderWatch } from './views/watch.js';
 import { renderSettings } from './views/settings.js';
+import { renderSetup, renderLogin, renderInvite } from './views/auth.js';
 
 const ROUTES = {
   programm: { label: 'Programm', icon: '▦', render: renderProgram },
@@ -23,6 +24,7 @@ export const state = {
   online: true,
   dirty: false,
   filters: loadFilters(),
+  status: null, // {needsSetup, me, hasLegacy}
   view: ['zeit', 'alle'].includes(store('reel-view')) ? store('reel-view') : 'film',
   sort: store('reel-sort') === 'naechste' ? 'naechste' : 'titel',
   day: null,
@@ -81,6 +83,7 @@ export async function api(method, url, body) {
   }
   setOnline(true);
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
+  if (res.status === 401 && !/^\/api\/(login|setup|invite|me\/password)/.test(url)) { signedOut(); throw new Error('Bitte anmelden'); }
   if (!res.ok) throw new Error(data?.error || 'Fehler ' + res.status);
   return data;
 }
@@ -107,10 +110,13 @@ function setOnline(v) {
 export async function refresh(force = false) {
   const d = state.data;
   let r;
+  if (!state.status?.me) return;
   try {
     const q = !force && d ? `/api/data?rev=${d.rev}&fetching=${d.fetching}&today=${d.today}` : '/api/data';
-    r = await (await rawFetch('GET', q)).json();
+    const res = await rawFetch('GET', q);
     setOnline(true);
+    if (res.status === 401) return signedOut();
+    r = await res.json();
   } catch {
     setOnline(false);
     return;
@@ -152,10 +158,27 @@ export async function hideFilm(film, reason) {
 }
 export const unhideFilm = (id) => act('DELETE', `/api/hidden/${encodeURIComponent(id)}`, undefined, { done: 'Wird wieder angezeigt' });
 
+// ---------- Anmeldung ----------
+/** Sitzung abgelaufen oder abgemeldet → Anmeldeseite */
+export function signedOut() {
+  state.data = null;
+  state.status = { ...(state.status || {}), me: null };
+  render();
+}
+
+export async function logout() {
+  try { await api('POST', '/api/logout'); } catch { /* egal */ }
+  signedOut();
+}
+
 // ---------- Darstellung ----------
 const main = () => document.getElementById('main');
 
 export function render() {
+  // Einladungslink, Einrichten, Anmelden – ohne Daten
+  if (route() === 'einladung') { renderInvite(main(), routeArg()); return; }
+  if (state.status?.needsSetup) { renderSetup(main(), state.status); return; }
+  if (state.status && !state.status.me) { renderLogin(main()); return; }
   if (!state.data) return;
   // Läuft gerade ein Dialog, nicht dazwischenfunken
   if (document.querySelector('dialog[open]')) { state.dirty = true; return; }
@@ -180,6 +203,8 @@ export function render() {
 
 // Nach dem Schliessen eines Dialogs aufgeschobene Aktualisierung nachholen
 new MutationObserver(() => { if (state.dirty && !document.querySelector('dialog[open]')) render(); }).observe(document.body, { childList: true });
+
+export const isAdmin = () => !!state.data?.me?.admin;
 
 const brand = () => h('a', { class: 'brand', href: '#programm' }, h('img', { class: 'logo', src: '/icons/icon.svg', alt: '' }), h('span', null, 'Reel'));
 
@@ -207,11 +232,20 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, lastRoute === 'film' ? 0 : scrolls[lastRoute] || 0);
 });
 
-(async function start() {
-  await refresh(true);
-  if (!state.data) {
+/** Start (auch nach Anmelden/Einrichten): Status holen, dann Daten oder Anmeldeseite */
+export async function start() {
+  try {
+    state.status = await (await rawFetch('GET', '/api/status')).json();
+    setOnline(true);
+  } catch {
+    setOnline(false);
     main().replaceChildren(h('p', { class: 'loading' }, 'Der Reel-Server ist nicht erreichbar. Ich versuche es weiter …'));
-    const retry = setInterval(async () => { await refresh(true); if (state.data) clearInterval(retry); }, 3000);
+    setTimeout(start, 3000);
+    return;
   }
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
-})();
+  if (state.status.me) await refresh(true);
+  render();
+}
+
+start();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});

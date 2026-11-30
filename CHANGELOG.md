@@ -3,6 +3,14 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.3.0 – 2026-11-30
+- Konten mit Login: Reel darf jetzt über das Internet erreichbar sein (z.B. reel.felser.cc über den Cloudflare Tunnel). Neue Konten nur per Einladungslink (7 Tage gültig, einmal verwendbar); Passwörter nur als scrypt-Hash; angemeldet bleiben 6 Monate (Cookie nur für den Server lesbar, über https mit «Secure»); Bremse nach 10 Fehlversuchen.
+- Einrichten nach dem Update: Reel verlangt einmal einen Einrichtungscode aus dem Protokoll der NAS (`sudo docker logs reel`). Das erste Konto ist Admin und übernimmt die bisherige Merkliste und die ausgeblendeten Filme. Der alte Stand wird vorher als `data/backups/reel-vor-konten.json` gesichert.
+- Jedes Konto hat eigene Merkliste und eigene ausgeblendete Filme.
+- Nur Admins: Quellen-Status, «Jetzt aktualisieren» (höchstens alle 30 Minuten), Update, Konten und Einladungen (Passwort-Link, Admin geben/entziehen, löschen). Der letzte Admin kann nicht entfernt werden.
+- Admin-Passwort vergessen: `sudo docker exec reel node server/reset-admin.js` gibt einen Link zum Zurücksetzen aus (nur direkt auf der NAS möglich).
+- Links und Bilder aus den Quellen nur noch über https.
+
 ## 1.2.2 – 2026-11-30
 - Gleicher Titel in mehreren Kinos wird auch dann zusammengeführt, wenn die angegebene Dauer stark abweicht (vor dem Kinostart oft ungenau, z.B. «Dune: Part Three» 150 vs. 140 Minuten). Teile wie «Part One/Two/Three» bleiben sicher getrennt.
 

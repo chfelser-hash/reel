@@ -23,8 +23,17 @@ after(async () => {
   await srv?.stop();
 });
 
-test('Erster Start: Programm über die Einstellungen holen', { timeout: 60000 }, async () => {
+test('Erster Start: einrichten mit Code, dann Programm über die Einstellungen holen', { timeout: 60000 }, async () => {
   await page.goto(srv.base + '/');
+  await page.waitForSelector('h1:has-text("Reel einrichten")');
+  await page.fill('input[name=code]', 'FALS-CH00');
+  await page.fill('input[name=name]', 'Christoph');
+  await page.fill('input[name=password]', 'geheim-123');
+  await page.fill('input[name=password2]', 'geheim-123');
+  await page.click('button:has-text("Einrichten")');
+  await page.waitForSelector('.form-error:has-text("Einrichtungscode falsch")');
+  await page.fill('input[name=code]', srv.setupCode().toLowerCase());
+  await page.click('button:has-text("Einrichten")');
   await page.waitForSelector('text=Noch kein Programm geholt.');
   await page.click('text=Zu den Quellen');
   await page.waitForSelector('#set-quellen');
@@ -146,6 +155,47 @@ test('Ausblenden: Menü, Rückgängig, Filmseite, wieder anzeigen', { timeout: 6
   await page.click('.tab:has-text("Programm")');
   await page.waitForSelector('.film-card:has-text("Nebelhorn")');
   await page.click('.view-toggle .chip:has-text("Filme")');
+});
+
+test('Freund einladen: eigenes Konto ohne Admin-Bereiche, abmelden, anmelden', { timeout: 60000 }, async () => {
+  await page.click('.tab:has-text("Einstellungen")');
+  await page.waitForSelector('#set-konten .user');
+  await page.fill('#set-konten input', 'Anna');
+  await page.click('button:has-text("Einladungslink erstellen")');
+  const link = await page.inputValue('dialog input[readonly]');
+  assert.match(link, /\/#einladung\/[\w-]+$/);
+  await page.click('dialog button:has-text("Schliessen")').catch(() => page.keyboard.press('Escape'));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-CH', timezoneId: 'Europe/Zurich' });
+  const p2 = await ctx.newPage();
+  await p2.route(/example\.org/, (r) => r.abort());
+  p2.on('pageerror', (e) => errors.push(String(e)));
+  await p2.goto(link);
+  await p2.waitForSelector('h1:has-text("Willkommen bei Reel")');
+  await p2.fill('input[name=name]', 'Anna');
+  await p2.fill('input[name=password]', 'passwort-1');
+  await p2.fill('input[name=password2]', 'passwort-2');
+  await p2.click('button:has-text("Konto anlegen")');
+  await p2.waitForSelector('.form-error:has-text("nicht gleich")');
+  await p2.fill('input[name=password2]', 'passwort-1');
+  await p2.click('button:has-text("Konto anlegen")');
+  await p2.waitForSelector('.tab:has-text("Programm")');
+  await p2.click('.tab:has-text("Merkliste")');
+  await p2.waitForSelector('text=Noch nichts gemerkt.');
+  await p2.click('.tab:has-text("Einstellungen")');
+  await p2.waitForSelector('#set-konto:has-text("Anna")');
+  assert.equal(await p2.locator('#set-quellen, #set-konten').count(), 0, 'keine Admin-Bereiche');
+  assert.equal(await p2.locator('button:has-text("Nach Updates suchen")').count(), 0);
+  await p2.click('button:has-text("Abmelden")');
+  await p2.click('dialog button:has-text("Abmelden")');
+  await p2.waitForSelector('h1:has-text("Anmelden")');
+  await p2.fill('input[name=name]', 'anna');
+  await p2.fill('input[name=password]', 'passwort-1');
+  await p2.click('button:has-text("Anmelden")');
+  await p2.waitForSelector('.tab:has-text("Programm")');
+  await ctx.close();
+  // Konto erscheint beim Admin
+  await page.reload();
+  await page.waitForSelector('#set-konten .user:has-text("Anna")');
 });
 
 test('Keine Fehler in der Seite', () => {

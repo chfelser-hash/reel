@@ -1,6 +1,6 @@
 // Einstellungen: Quellen (Stand, Fehler, jetzt holen), Kinos und Startansicht, Über Reel / Aktualisieren.
-import { h, fill, chips, confirmDialog } from '../ui.js';
-import { state, api, act, setFilters, setView } from '../app.js';
+import { h, fill, chips, confirmDialog, modal, toast } from '../ui.js';
+import { state, api, act, setFilters, setView, logout } from '../app.js';
 import { fmtDay } from '../reel.js';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -21,12 +21,15 @@ const block = (id, title, ...content) => h('section', { class: 'block', id: 'set
 
 export function renderSettings(root) {
   const d = state.data;
-  fill(root, 
+  const admin = d.me.admin;
+  fill(root,
     h('h1', { class: 'page-title' }, 'Einstellungen'),
-    sources(d),
+    account(d),
+    admin ? sources(d) : null,
+    admin ? users() : null,
     cinemas(d),
     view(),
-    about(d));
+    about(d, admin));
 }
 
 // ---------- Quellen ----------
@@ -48,7 +51,8 @@ function sources(d) {
       h('button', {
         class: 'btn primary', disabled: d.fetching,
         onclick: () => act('POST', '/api/fetch', undefined, { done: 'Programm wird geholt …' }),
-      }, d.fetching ? 'Wird gerade geholt …' : 'Jetzt aktualisieren')));
+      }, d.fetching ? 'Wird gerade geholt …' : 'Jetzt aktualisieren'),
+      d.nextFetchAllowed > Date.now() && !d.fetching ? h('span', { class: 'small muted' }, `wieder möglich ab ${new Date(d.nextFetchAllowed).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`) : null));
 }
 
 // ---------- Kinos ----------
@@ -74,13 +78,99 @@ function view() {
 }
 
 // ---------- Über Reel / Aktualisieren ----------
-function about(d) {
+function about(d, admin) {
   const box = h('div', { class: 'update-box' });
   const btn = h('button', { class: 'btn small', onclick: () => checkUpdates(box, btn) }, 'Nach Updates suchen');
   return block('about', 'Über Reel',
     h('p', null, h('strong', null, `Version ${d.version}`), d.versionDate ? h('span', { class: 'muted' }, ` vom ${fmtVersionDate(d.versionDate)}`) : null),
     h('p', { class: 'hint' }, 'Reel zeigt nur, was die Kinos selbst veröffentlichen. Tickets kaufst du wie gewohnt beim Kino – ein Tipp auf die Zeit öffnet die Ticketseite.'),
-    h('div', { class: 'row gap wrap' }, btn),
+    admin ? h('div', { class: 'row gap wrap' }, btn) : null,
+    admin ? box : null);
+}
+
+// ---------- Konto ----------
+function account(d) {
+  return block('konto', 'Konto',
+    h('p', null, 'Angemeldet als ', h('strong', null, d.me.name), d.me.admin ? h('span', { class: 'tag' }, ' Admin') : null),
+    h('p', { class: 'hint' }, 'Merkliste und ausgeblendete Filme gehören zu deinem Konto.'),
+    h('div', { class: 'row gap wrap' },
+      h('button', { class: 'btn small', onclick: changePassword }, 'Passwort ändern'),
+      h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmDialog('Abmelden', 'Auf diesem Gerät abmelden?', 'Abmelden')) logout(); } }, 'Abmelden')));
+}
+
+function changePassword() {
+  const old = h('input', { type: 'password', name: 'old', autocomplete: 'current-password', required: true });
+  const pw = h('input', { type: 'password', name: 'pw', autocomplete: 'new-password', minlength: 8, required: true });
+  const pw2 = h('input', { type: 'password', name: 'pw2', autocomplete: 'new-password', minlength: 8, required: true });
+  const err = h('p', { class: 'form-error', hidden: true });
+  const lab = (t, el) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, t), el);
+  modal('Passwort ändern', h('div', null, lab('Bisheriges Passwort', old), lab('Neues Passwort (mind. 8 Zeichen)', pw), lab('Neues Passwort wiederholen', pw2), err), [
+    { label: 'Abbrechen', value: null },
+    { label: 'Ändern', primary: true, onClick: async () => {
+      err.hidden = true;
+      if (pw.value !== pw2.value) { err.textContent = 'Die beiden Passwörter sind nicht gleich.'; err.hidden = false; return false; }
+      try { await api('PUT', '/api/me/password', { old: old.value, password: pw.value }); } catch (e) { err.textContent = e.message; err.hidden = false; return false; }
+      toast('Passwort geändert – andere Geräte sind abgemeldet');
+      return true;
+    } },
+  ]);
+}
+
+// ---------- Konten und Einladungen (Admin) ----------
+const inviteUrl = (t) => `${location.origin}/#einladung/${t}`;
+const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '–');
+
+function showLink(title, token, text) {
+  const url = inviteUrl(token);
+  const input = h('input', { value: url, readonly: true, onfocus: (e) => e.target.select() });
+  modal(title, h('div', { 'data-noautofocus': '' },
+    h('p', null, text),
+    input,
+    h('div', { class: 'row gap wrap', style: { marginTop: '.6rem' } },
+      h('button', { type: 'button', class: 'btn small', onclick: async () => {
+        try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch { input.focus(); input.select(); toast('Bitte Link markieren und kopieren'); }
+      } }, 'Kopieren'),
+      navigator.share ? h('button', { type: 'button', class: 'btn small', onclick: () => navigator.share({ title: 'Reel', text: 'Einladung zu Reel – Kinoprogramm Bern', url }).catch(() => {}) }, 'Teilen') : null)));
+}
+
+function users() {
+  const box = h('div', { class: 'users' }, h('p', { class: 'muted small' }, 'Lädt …'));
+  const load = async () => {
+    let r;
+    try { r = await api('GET', '/api/users'); } catch (e) { box.replaceChildren(h('p', { class: 'form-error' }, e.message)); return; }
+    const me = state.data.me;
+    box.replaceChildren(
+      h('ul', { class: 'user-list' }, ...r.users.map((u) => h('li', { class: 'user' },
+        h('div', { class: 'grow' },
+          h('div', { class: 'source-name' }, u.name, u.admin ? h('span', { class: 'tag' }, ' Admin') : null, u.id === me.id ? h('span', { class: 'muted small' }, ' (du)') : null),
+          h('div', { class: 'small muted' }, `seit ${fmtDate(u.createdAt)} · zuletzt ${fmtDate(u.lastSeen)} · ${u.watch} gemerkt`)),
+        h('div', { class: 'row gap wrap user-actions' },
+          h('button', { class: 'btn small', title: 'Link zum Setzen eines neuen Passworts', onclick: async () => {
+            const x = await api('POST', '/api/invites', { userId: u.id }).catch((e) => toast(e.message, { error: true }));
+            if (x) { showLink('Passwort-Link', x.token, `Mit diesem Link setzt ${u.name} ein neues Passwort (${x.days} Tage gültig). Die Listen bleiben erhalten.`); load(); }
+          } }, 'Passwort-Link'),
+          h('button', { class: 'btn small', onclick: async () => { if (await act('PUT', `/api/users/${u.id}`, { admin: !u.admin }, { done: u.admin ? 'Kein Admin mehr' : 'Ist jetzt Admin' })) load(); } }, u.admin ? 'Admin entziehen' : 'Zum Admin'),
+          u.id === me.id ? null : h('button', { class: 'btn small danger', onclick: async () => {
+            if (await confirmDialog('Konto löschen', `Konto «${u.name}» mit Merkliste löschen? Das lässt sich nicht rückgängig machen.`, 'Löschen', true) && await act('DELETE', `/api/users/${u.id}`, undefined, { done: 'Gelöscht' })) load();
+          } }, 'Löschen'))))),
+      r.invites.length ? h('div', null, h('h3', { class: 'sub' }, 'Offene Links'),
+        h('ul', { class: 'user-list' }, ...r.invites.map((i) => h('li', { class: 'user' },
+          h('div', { class: 'grow' },
+            h('div', null, i.name ? `Neues Passwort für ${i.name}` : `Einladung${i.note ? ' – ' + i.note : ''}`),
+            h('div', { class: 'small muted' }, `gültig bis ${fmtDate(i.expires)}`)),
+          h('div', { class: 'row gap' },
+            h('button', { class: 'btn small', onclick: () => showLink(i.name ? 'Passwort-Link' : 'Einladung', i.token, 'Diesen Link weitergeben.') }, 'Link'),
+            h('button', { class: 'btn small ghost', onclick: async () => { if (await act('DELETE', `/api/invites/${i.token}`, undefined, { done: 'Link gelöscht' })) load(); } }, 'Löschen')))))) : null);
+  };
+  load();
+  const note = h('input', { placeholder: 'Für wen? (optional, nur als Notiz)', maxlength: 40 });
+  return block('konten', 'Konten und Einladungen',
+    h('p', { class: 'hint' }, 'Neue Konten gibt es nur per Einladungslink (7 Tage gültig). Wer ihn öffnet, wählt Namen und Passwort.'),
+    h('div', { class: 'row gap invite-row' }, note,
+      h('button', { class: 'btn primary small', onclick: async () => {
+        const x = await api('POST', '/api/invites', { note: note.value }).catch((e) => toast(e.message, { error: true }));
+        if (x) { note.value = ''; showLink('Einladung', x.token, `Diesen Link weitergeben (${x.days} Tage gültig, einmal verwendbar).`); load(); }
+      } }, 'Einladungslink erstellen')),
     box);
 }
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeRepos } from '../git-helpers.js';
-import { startServer, apiClient } from './helpers.js';
+import { startServer } from './helpers.js';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 const [ma, mi] = pkg.version.split('.').map(Number);
@@ -15,7 +15,7 @@ before(async () => {
   repos = makeRepos([pkg.version, next]);
   process.env.UPDATE_ROOT = repos.clone;
   srv = await startServer();
-  api = apiClient(srv.base);
+  api = await srv.setupAdmin();
 });
 after(async () => {
   await srv?.stop();

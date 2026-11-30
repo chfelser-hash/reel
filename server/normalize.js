@@ -160,6 +160,14 @@ export function originalGerman(items) {
   return null;
 }
 
+// ---------- Links ----------
+/** Nur https-Adressen aus den Quellen übernehmen (kein javascript:, data: o.ä.) */
+export function safeUrl(u) {
+  if (typeof u !== 'string') return null;
+  const v = u.trim().replace(/ /g, '%20');
+  return /^https:\/\/[^\s"'<>\\]+$/i.test(v) ? v : null;
+}
+
 // ---------- Zusammenführen ----------
 // Reihenfolge, aus welcher Quelle ein Feld bevorzugt genommen wird
 const PREFER = {
@@ -222,14 +230,15 @@ export function mergeAll(results) {
     for (let n = 2; films[id]; n++) id = `${slug(title)}-${n}`;
     const film = { id, title };
     for (const k of FIELDS) { const v = pick(k); if (v !== null) film[k] = k === 'originalTitle' ? smartCase(v) : v; }
+    if (film.trailer && !safeUrl(film.trailer)) delete film.trailer;
     if (film.originalTitle && titleKey(film.originalTitle) === titleKey(title)) delete film.originalTitle;
-    const poster = pick('poster');
+    const poster = safeUrl(pick('poster'));
     if (poster) film.poster = poster;
     const synopsis = pick('synopsis');
     if (synopsis) film.synopsis = synopsis;
     film.genres = normGenres(g.items.flatMap((i) => i.film.genres || []));
     film.origDe = originalGerman(g.items.map((i) => i.film));
-    film.links = Object.fromEntries(g.items.filter((i) => i.film.url).map((i) => [i.source, i.film.url]));
+    film.links = Object.fromEntries(g.items.filter((i) => safeUrl(i.film.url)).map((i) => [i.source, safeUrl(i.film.url)]));
     films[id] = film;
     ids.set(g, id);
   }
@@ -238,7 +247,7 @@ export function mergeAll(results) {
     for (const s of r.shows) {
       const g = byExt.get(`${r.source}:${s.film}`);
       if (!g) continue;
-      shows.push({ ...s, film: ids.get(g), source: r.source });
+      shows.push({ ...s, url: safeUrl(s.url), film: ids.get(g), source: r.source });
     }
   }
   shows.sort((a, b) => a.start.localeCompare(b.start) || a.cinema.localeCompare(b.cinema));

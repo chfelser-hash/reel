@@ -316,3 +316,18 @@ details.help summary { cursor: pointer; color: var(--ink-2); font-weight: 600; p
 .changelog ul { margin: .2rem 0 .6rem; padding-left: 1.2rem; }
 .empty-state { text-align: center; padding: 2.5rem 1rem; }
 .empty-state p { color: var(--ink-2); max-width: 30rem; margin: 0 auto 1rem; }
+
+/* ---------- Anmeldung, Konten ---------- */
+.auth { max-width: 26rem; margin: 1.5rem auto; }
+.auth h1 { margin: 0 0 .5rem; }
+.auth-intro { color: var(--ink-2); margin: 0 0 1rem; }
+.auth-form .field { margin-bottom: .8rem; }
+.user-list { list-style: none; padding: 0; margin: .4rem 0 0; }
+.user { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+.user:first-child { border-top: 0; }
+.user-actions, .user > .row { justify-content: flex-start; }
+@media (min-width: 640px) { .user { flex-direction: row; align-items: center; } .user-actions, .user > .row { justify-content: flex-end; } }
+.invite-row { margin: 0 0 .8rem; }
+.invite-row { flex-wrap: wrap; }
+.invite-row input { flex: 1 1 14rem; min-width: 0; }
+h3.sub { font-size: .95rem; margin: 1rem 0 .2rem; }

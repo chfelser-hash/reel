@@ -17,7 +17,7 @@ export async function startServer() {
   const fixtures = path.join(dataDir, 'fixtures');
   fs.cpSync(path.join(ROOT, 'test/fixtures'), fixtures, { recursive: true });
   const port = 18000 + Math.floor(Math.random() * 20000);
-  Object.assign(process.env, { PORT: String(port), DATA_DIR: path.join(dataDir, 'data'), HOST: '127.0.0.1', REEL_FIXTURES: fixtures, FETCH_AT: 'off', SOURCES_OFF: process.env.TEST_SOURCES_OFF ?? '' });
+  Object.assign(process.env, { PORT: String(port), DATA_DIR: path.join(dataDir, 'data'), HOST: '127.0.0.1', REEL_FIXTURES: fixtures, FETCH_AT: 'off', SOURCES_OFF: process.env.TEST_SOURCES_OFF ?? '', FETCH_COOLDOWN_MIN: '0', LOGIN_MAX_FAILS: '8' });
   const log = [];
   const orig = console.log;
   console.log = (...a) => log.push(a.join(' '));
@@ -35,9 +35,18 @@ export async function startServer() {
     fixtures,
     mod,
     log: () => log.join('\n'),
+    /** Einrichtungscode aus dem Protokoll (wie auf der NAS mit «docker logs reel») */
+    setupCode: () => log.join('\n').match(/Einrichtungscode: (\S+)/)?.[1],
+    /** Einrichten und als Admin angemeldeten API-Client zurückgeben */
+    async setupAdmin(name = 'Admin', password = 'geheim-123') {
+      const api = apiClient(base);
+      const r = await api('POST', '/api/setup', { code: this.setupCode(), name, password });
+      if (r.status !== 200) throw new Error('Einrichten fehlgeschlagen: ' + JSON.stringify(r.data));
+      return api;
+    },
     /** Programm holen und warten, bis der Abruf fertig ist */
-    async fetchProgram() {
-      const r = await fetch(base + '/api/fetch', { method: 'POST', headers: { 'X-Reel': '1' } });
+    async fetchProgram(api) {
+      const r = await api('POST', '/api/fetch');
       if (r.status !== 202) throw new Error('Abruf nicht gestartet: ' + r.status);
       for (let i = 0; i < 200 && mod.fetcher.isRunning(); i++) await new Promise((res) => setTimeout(res, 20));
     },
@@ -57,14 +66,17 @@ export async function startServer() {
   };
 }
 
-/** Kleiner API-Client */
+/** Kleiner API-Client mit eigenem Cookie (wie ein eigener Browser) */
 export function apiClient(base) {
+  let cookie = '';
   return async (method, url, body, headers = {}) => {
     const res = await fetch(base + url, {
       method,
-      headers: { 'X-Reel': '1', 'Content-Type': 'application/json', ...headers },
+      headers: { 'X-Reel': '1', 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...headers },
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     });
+    const set = res.headers.get('set-cookie');
+    if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); } catch { data = text; }

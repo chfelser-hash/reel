@@ -5,7 +5,7 @@ const ASSETS = [
   '/', '/index.html', '/styles.css', '/manifest.webmanifest',
   '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
   '/js/app.js', '/js/ui.js', '/js/reel.js',
-  '/js/views/program.js', '/js/views/film.js', '/js/views/preview.js', '/js/views/watch.js', '/js/views/settings.js', '/js/views/shared.js',
+  '/js/views/program.js', '/js/views/film.js', '/js/views/preview.js', '/js/views/watch.js', '/js/views/settings.js', '/js/views/shared.js', '/js/views/auth.js',
 ];
 
 self.addEventListener('install', (e) => {
