@@ -22,15 +22,29 @@ export const state = {
   data: null,
   online: true,
   dirty: false,
-  filters: cleanFilters(readJson('reel-filters')),
-  view: store('reel-view') === 'zeit' ? 'zeit' : 'film',
+  filters: loadFilters(),
+  view: ['zeit', 'alle'].includes(store('reel-view')) ? store('reel-view') : 'film',
+  sort: store('reel-sort') === 'naechste' ? 'naechste' : 'titel',
   day: null,
 };
+
+/** Gespeicherte Filter; ältere Stände (vor 1.1.0) bekommen den neuen Standard «Originalversion» */
+function loadFilters() {
+  const raw = readJson('reel-filters');
+  if (raw && raw.v !== 2) raw.lang = 'ov';
+  return cleanFilters(raw);
+}
+
+export function setSort(v) {
+  state.sort = v;
+  store('reel-sort', v);
+  render();
+}
 
 export function setFilters(patch) {
   state.filters = cleanFilters({ ...state.filters, ...patch });
   const { q, ...keep } = state.filters; // Suche nicht dauerhaft merken
-  store('reel-filters', JSON.stringify(keep));
+  store('reel-filters', JSON.stringify({ ...keep, v: 2 }));
   render();
 }
 export function setView(v) {

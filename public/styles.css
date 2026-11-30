@@ -188,6 +188,10 @@ main { max-width: 860px; }
 .day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .day.on .day-count { color: inherit; opacity: .8; }
 .day-title { font-size: 1.15rem; margin: .5rem 0 .6rem; }
+.all-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin: .3rem 0 .4rem; }
+.all-head .day-title { margin: 0; }
+.all-when { font-size: .88rem; }
+.more { align-self: center; }
 .active-filters { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .3rem; }
 .filter-tag { border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: .82rem; padding: .25rem .7rem; cursor: pointer; }
 

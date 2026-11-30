@@ -127,6 +127,22 @@ export function smartCase(t) {
 }
 export const slug = (t) => titleKey(t).replace(/\s+/g, '-').slice(0, 80) || 'film';
 
+// ---------- Originalsprache ----------
+const GERMAN_COUNTRY = /\b(deutschland|schweiz|österreich|oesterreich|germany|switzerland|austria|liechtenstein|brd|ddr|d|ch|a|de|at)\b/i;
+/**
+ * Ist der Film im Original deutschsprachig? true / false / null (unbekannt).
+ * Wichtig für den Filter «Originalversion»: eine deutsche Fassung ist nur dann keine Synchronfassung.
+ */
+export function originalGerman(items) {
+  for (const f of items) {
+    if (f.originalLanguage) return /^(de|deu|ger|gsw|ch-?de)$/i.test(String(f.originalLanguage).trim());
+  }
+  for (const f of items) {
+    if (f.country) return GERMAN_COUNTRY.test(String(f.country).replace(/[\u200b]/g, ''));
+  }
+  return null;
+}
+
 // ---------- Zusammenführen ----------
 // Reihenfolge, aus welcher Quelle ein Feld bevorzugt genommen wird
 const PREFER = {
@@ -188,6 +204,7 @@ export function mergeAll(results) {
     const synopsis = pick('synopsis');
     if (synopsis) film.synopsis = synopsis;
     film.genres = normGenres(g.items.flatMap((i) => i.film.genres || []));
+    film.origDe = originalGerman(g.items.map((i) => i.film));
     film.links = Object.fromEntries(g.items.filter((i) => i.film.url).map((i) => [i.source, i.film.url]));
     films[id] = film;
     ids.set(g, id);

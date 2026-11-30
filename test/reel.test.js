@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decode, htmlText, parseDate, toLocal, zurichNow, addDays, int, createGetter, createFixtureGetter } from '../server/util.js';
-import { parseLang, makeLang, normAge, normGenres, titleKey, titleKeys, smartCase, slug, mergeAll, CINEMAS } from '../server/normalize.js';
+import { parseLang, makeLang, normAge, normGenres, titleKey, titleKeys, smartCase, slug, mergeAll, originalGerman, CINEMAS } from '../server/normalize.js';
 import * as quinnie from '../server/sources/quinnie.js';
 import * as pathe from '../server/sources/pathe.js';
 import * as blue from '../server/sources/blue.js';
@@ -131,6 +131,16 @@ test('Titel: Schlüssel, Teile, Schreibweise', () => {
   assert.equal(smartCase('M'), 'M');
   assert.equal(slug('Die Odyssee!'), 'die-odyssee');
   assert.equal(slug('!!!'), 'film');
+});
+
+test('Originalsprache deutsch? (für «keine Synchronfassungen»)', () => {
+  assert.equal(originalGerman([{ originalLanguage: 'EN', country: 'Schweiz' }]), false);
+  assert.equal(originalGerman([{ originalLanguage: 'DE' }]), true);
+  assert.equal(originalGerman([{}, { country: 'Deutschland, 2026' }]), true);
+  assert.equal(originalGerman([{ country: 'F/​CH' }]), true);
+  assert.equal(originalGerman([{ country: 'UK/US' }]), false);
+  assert.equal(originalGerman([{ country: 'Vereinigte Staaten von Amerika' }]), false);
+  assert.equal(originalGerman([{ title: 'x' }]), null);
 });
 
 test('Zusammenführen: gleiche Titel ja, widersprüchliche Dauer oder Jahr nein', () => {
@@ -321,7 +331,7 @@ const show = (id, filmId, start, extra = {}) => ({ id, film: filmId, start, cine
 const D = '2030-05-06'; // ein Montag
 const data = {
   cinemas: CINEMAS,
-  films: { alpha: film('alpha', { genres: ['Drama'], director: 'Anna Beispiel' }), beta: film('beta', { genres: ['Komödie'], release: '2030-05-02' }), ceta: film('ceta', { release: '2030-05-20' }), zeta: film('zeta', { release: '2030-05-08' }) },
+  films: { alpha: film('alpha', { genres: ['Drama'], director: 'Anna Beispiel', origDe: true }), beta: film('beta', { genres: ['Komödie'], release: '2030-05-02' }), ceta: film('ceta', { release: '2030-05-20' }), zeta: film('zeta', { release: '2030-05-08' }) },
   shows: [
     show('1', 'beta', `${D}T14:00`),
     show('2', 'alpha', `${D}T18:30`, { cinema: 'rex', lang: { label: 'E/d', audio: 'E', subs: ['d'], de: false } }),
@@ -353,20 +363,25 @@ test('Oberfläche: Datum und Anzeige', () => {
 
 test('Oberfläche: Filter', () => {
   assert.deepEqual(R.cleanFilters(null), R.DEFAULT_FILTERS);
+  assert.equal(R.DEFAULT_FILTERS.lang, 'ov', 'Standard: keine Synchronfassungen');
   const f = R.cleanFilters({ cinemas: ['rex', 3], lang: 'xx', from: '19', formats: ['3D', 'VHS'], genre: 'Drama', q: 'x'.repeat(100) });
   assert.deepEqual(f.cinemas, ['rex']);
-  assert.equal(f.lang, 'all');
+  assert.equal(f.lang, 'ov');
   assert.equal(f.from, 19);
   assert.deepEqual(f.formats, ['3D']);
   assert.equal(f.q.length, 80);
-  assert.equal(R.activeFilterCount(f), 4);
-  const F = (patch) => R.cleanFilters(patch);
+  assert.equal(R.activeFilterCount(f), 5);
+  assert.equal(R.activeFilterCount(R.cleanFilters({ lang: 'all' })), 0);
+  const F = (patch) => R.cleanFilters({ lang: 'all', ...patch });
   const ids = (fl, now = `${D}T08:00`) => R.showsOfDay(data, fl, D, now).map((s) => s.id);
   assert.deepEqual(ids(F({})), ['1', '2', '3']);
   assert.deepEqual(ids(F({}), `${D}T14:09`), ['1', '2', '3'], 'bis 10 Minuten nach Beginn noch sichtbar');
   assert.deepEqual(ids(F({}), `${D}T14:11`), ['2', '3']);
   assert.deepEqual(ids(F({ lang: 'de' })), ['1', '3']);
-  assert.deepEqual(ids(F({ lang: 'ov' })), ['2']);
+  // Originalversion: E/d ja, deutsche Fassung eines deutschsprachigen Films (alpha) ja, Synchronfassung (beta) nein
+  assert.deepEqual(ids(F({ lang: 'ov' })), ['2', '3']);
+  assert.equal(R.isDubbed(data.shows[0], data.films.beta), true);
+  assert.equal(R.isDubbed(data.shows[1], data.films.alpha), false);
   assert.deepEqual(ids(F({ from: 19 })), ['3']);
   assert.deepEqual(ids(F({ formats: ['3D'] })), ['3']);
   assert.deepEqual(ids(F({ cinemas: ['rex'] })), ['2']);
@@ -379,9 +394,9 @@ test('Oberfläche: Filter', () => {
 });
 
 test('Oberfläche: Tage, Gruppieren, Genres, Vorschau, nächste Vorstellungen', () => {
-  const f = R.cleanFilters({});
+  const f = R.cleanFilters({ lang: 'all' });
   assert.deepEqual(R.daysWithShows(data, f, `${D}T08:00`), [{ date: D, count: 3 }, { date: R.addDays(D, 1), count: 2 }]);
-  assert.deepEqual(R.daysWithShows(data, R.cleanFilters({ cinemas: ['kellerkino'] }), `${D}T08:00`), [{ date: R.addDays(D, 1), count: 1 }]);
+  assert.deepEqual(R.daysWithShows(data, R.cleanFilters({ lang: 'all', cinemas: ['kellerkino'] }), `${D}T08:00`), [{ date: R.addDays(D, 1), count: 1 }]);
   const g = R.groupByFilm(R.showsOfDay(data, f, D, `${D}T08:00`), data);
   assert.deepEqual(g.map((x) => x.film.id), ['alpha', 'beta']);
   assert.deepEqual(g[0].byCinema.map((c) => c.cinema), ['pathe', 'rex'], 'Kinos in fester Reihenfolge');
@@ -394,5 +409,13 @@ test('Oberfläche: Tage, Gruppieren, Genres, Vorschau, nächste Vorstellungen', 
   assert.deepEqual(R.nextShows(data, 'alpha', `${D}T19:00`).map((s) => s.id), ['3']);
   assert.deepEqual(R.nextShows(data, 'beta', `${D}T08:00`, 1).map((s) => s.id), ['1']);
   assert.equal(R.timeOf(`${D}T21:15`), '21:15');
+  // Alle Filme ab jetzt
+  const all = R.allFilms(data, f, `${D}T15:00`);
+  assert.deepEqual(all.map((x) => x.film.id), ['alpha', 'beta', 'zeta']);
+  assert.deepEqual(all[0].cinemas, ['pathe', 'rex']);
+  assert.equal(all[1].first, `${R.addDays(D, 1)}T20:00`, 'beta heute schon vorbei');
+  assert.equal(all[0].last, `${D}T21:15`);
+  assert.deepEqual(R.allFilms(data, f, `${D}T15:00`, 'naechste').map((x) => x.film.id), ['alpha', 'zeta', 'beta']);
+  assert.deepEqual(R.allFilms(data, R.cleanFilters({}), `${D}T08:00`).map((x) => x.film.id), ['alpha'], 'Standard OV: Synchronfassungen (beta, zeta) fallen weg');
   assert.equal(R.dayOf(`${D}T21:15`), D);
 });

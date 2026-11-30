@@ -39,11 +39,12 @@ export function localStamp(d = new Date()) {
 }
 
 // ---------- Filter ----------
-export const DEFAULT_FILTERS = { cinemas: [], lang: 'all', from: 0, formats: [], genre: '', q: '' };
+// Standard: Originalversion – keine Synchronfassungen
+export const DEFAULT_FILTERS = { cinemas: [], lang: 'ov', from: 0, formats: [], genre: '', q: '' };
 export const LANGS = [
   { value: 'all', label: 'Alle' },
   { value: 'de', label: 'Deutsch' },
-  { value: 'ov', label: 'Originalversion' },
+  { value: 'ov', label: 'Originalversion' }, // ohne Synchronfassungen (deutsche Filme auf Deutsch zählen als Original)
 ];
 export const FROM = [
   { value: 0, label: 'Alle Zeiten' },
@@ -81,10 +82,13 @@ export function matchFilm(film, f) {
   return true;
 }
 
-export function matchShow(show, f) {
+/** Synchronfassung? Deutsche Tonspur bei einem Film, der im Original nicht deutsch ist (unbekannt zählt als synchron) */
+export const isDubbed = (show, film) => !!show.lang?.de && film?.origDe !== true;
+
+export function matchShow(show, f, film) {
   if (f.cinemas.length && !f.cinemas.includes(show.cinema)) return false;
   if (f.lang === 'de' && !show.lang?.de) return false;
-  if (f.lang === 'ov' && (show.lang?.de || !show.lang?.audio)) return false;
+  if (f.lang === 'ov' && (!show.lang?.audio || isDubbed(show, film))) return false;
   if (f.from && Number(timeOf(show.start).slice(0, 2)) < f.from) return false;
   if (f.formats.length && !f.formats.some((x) => (show.formats || []).includes(x))) return false;
   return true;
@@ -93,7 +97,7 @@ export function matchShow(show, f) {
 /** Vorstellungen eines Tages nach Filter; heute ohne die schon begonnenen (bis 10 Minuten nach Beginn sichtbar) */
 export function showsOfDay(data, f, day, now = localStamp()) {
   const cutoff = shiftMinutes(now, -10);
-  return data.shows.filter((s) => dayOf(s.start) === day && s.start >= cutoff && matchShow(s, f) && matchFilm(data.films[s.film], f));
+  return data.shows.filter((s) => dayOf(s.start) === day && s.start >= cutoff && matchShow(s, f, data.films[s.film]) && matchFilm(data.films[s.film], f));
 }
 
 export function shiftMinutes(stamp, min) {
@@ -109,7 +113,7 @@ export function daysWithShows(data, f, now = localStamp(), max = 21) {
   const counts = new Map();
   for (const s of data.shows) {
     const d = dayOf(s.start);
-    if (d < today || s.start < cutoff || !matchShow(s, f) || !matchFilm(data.films[s.film], f)) continue;
+    if (d < today || s.start < cutoff || !matchShow(s, f, data.films[s.film]) || !matchFilm(data.films[s.film], f)) continue;
     counts.set(d, (counts.get(d) || 0) + 1);
   }
   return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(0, max).map(([date, count]) => ({ date, count }));
@@ -170,4 +174,30 @@ export function nextShows(data, filmId, now = localStamp(), limit = Infinity) {
 export function placeLabel(show, cinemas) {
   const c = cinemas.find((x) => x.id === show.cinema);
   return [c?.short || show.cinema, show.hall].filter(Boolean).join(' ');
+}
+
+/**
+ * Alle Filme mit (gefilterten) Vorstellungen ab jetzt: [{film, shows, first, last, cinemas}]
+ * sort: 'titel' (alphabetisch) oder 'naechste' (nächste Vorstellung zuerst)
+ */
+export function allFilms(data, f, now = localStamp(), sort = 'titel') {
+  const cutoff = shiftMinutes(now, -10);
+  const map = new Map();
+  for (const s of data.shows) {
+    const film = data.films[s.film];
+    if (s.start < cutoff || !film || !matchShow(s, f, film) || !matchFilm(film, f)) continue;
+    if (!map.has(s.film)) map.set(s.film, []);
+    map.get(s.film).push(s);
+  }
+  const order = cinemaOrder(data.cinemas);
+  const list = [...map.entries()].map(([id, shows]) => ({
+    film: data.films[id],
+    shows,
+    first: shows[0].start,
+    last: shows[shows.length - 1].start,
+    cinemas: [...new Set(shows.map((s) => s.cinema))].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99)),
+  }));
+  return list.sort(sort === 'naechste'
+    ? (a, b) => a.first.localeCompare(b.first) || collator.compare(a.film.title, b.film.title)
+    : (a, b) => collator.compare(a.film.title, b.film.title));
 }

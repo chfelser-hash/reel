@@ -37,16 +37,19 @@ test('Programm: Morgen, nach Film gruppiert, Suche', { timeout: 60000 }, async (
   await page.click('.tab:has-text("Programm")');
   await page.click('.day:has-text("Morgen")');
   await page.waitForSelector('.film-card');
+  // Standard: Originalversion – Synchronfassungen und Anlässe ohne Sprache fallen weg
+  assert.equal(await page.locator('.filter-tag').textContent(), 'Originalversion ✕');
   const titles = await page.locator('.film-card .film-title').allTextContents();
-  assert.deepEqual(titles, ['Nebelhorn', 'Rex Quiz', 'The Glass Orchard: Second Harvest']);
+  assert.deepEqual(titles, ['Nebelhorn', 'The Glass Orchard: Second Harvest']);
+  assert.equal(await page.locator('.film-card', { hasText: 'Glass' }).locator('.time').count(), 1, 'deutsche Synchronfassung ausgeblendet');
   const neb = page.locator('.film-card', { hasText: 'Nebelhorn' });
   assert.deepEqual(await neb.locator('.cinema-name').allTextContents(), ['Pathé', 'Cinedome', 'cineMovie']);
   await page.fill('input.search', 'glass');
   await page.waitForFunction(() => document.querySelectorAll('.film-card').length === 1);
   assert.equal(await page.locator('input.search').inputValue(), 'glass', 'Suche behält den Text beim Tippen');
   await page.fill('input.search', 'gibtsnicht');
-  await page.waitForSelector('text=Suche und Filter zurücksetzen');
-  await page.click('text=Suche und Filter zurücksetzen');
+  await page.waitForSelector('text=Alle Vorstellungen zeigen');
+  await page.click('text=Alle Vorstellungen zeigen');
   await page.waitForFunction(() => document.querySelectorAll('.film-card').length === 3);
 });
 
@@ -69,6 +72,20 @@ test('Filter: nur Deutsch, dann über das Filter-Schildchen wieder weg', { timeo
   await page.reload();
   await page.waitForSelector('.filter-tag:has-text("Kellerkino")');
   await page.click('.filter-tag');
+});
+
+test('Alle Filme der nächsten Tage', { timeout: 60000 }, async () => {
+  await page.click('.view-toggle .chip:has-text("Alle")');
+  await page.waitForSelector('.all-head');
+  assert.equal(await page.locator('.daybar').count(), 0);
+  const titles = await page.locator('.film-card .film-title').allTextContents();
+  assert.ok(titles.includes('Nebelhorn') && titles.includes('Rex Quiz'));
+  assert.deepEqual(titles, [...titles].sort((a, b) => a.localeCompare(b, 'de-CH')));
+  assert.match(await page.locator('.film-card', { hasText: 'Nebelhorn' }).locator('.all-when').textContent(), /Vorstellungen/);
+  await page.click('.sort-toggle .chip:has-text("Nächste zuerst")');
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => localStorage.getItem('reel-sort')), 'naechste');
+  await page.click('.view-toggle .chip:has-text("Filme")');
 });
 
 test('Ansicht nach Uhrzeit', { timeout: 60000 }, async () => {

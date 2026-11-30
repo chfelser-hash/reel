@@ -52,6 +52,7 @@ export function parse(json) {
       poster: d.posters?.[0] || md.posterImage?.url || null,
       year: int(d.yearOfProduction),
       country: d.country || null,
+      originalLanguage: d.originalLanguage || null,
       release: (md.premiereDate || d.premiereDate || '').slice(0, 10) || null,
       url: `${BASE}/de/movies/${ext}?cinemas=${CINEMA_ID}`,
     });
