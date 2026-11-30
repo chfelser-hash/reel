@@ -10,6 +10,7 @@ Läuft im Browser auf Handy und PC, das Programm holt die eigene Synology NAS je
 - **Film** – Plakat, Inhalt, Regie, Darsteller, Trailer und alle Vorstellungen.
 - **Vorschau** – neu im Kino (Start in den letzten 7 Tagen) und demnächst (mit Kinostart und Vorpremieren).
 - **Merkliste** – Filme merken und sehen, wann und wo sie laufen. Gemeinsam für alle Geräte.
+- **Ausblenden** – «⋯» beim Film: «Gesehen» oder «Interessiert mich nicht». Wieder anzeigen über «Rückgängig», die Filmseite oder «Merkliste → Ausgeblendet».
 - **Einstellungen** – Stand jeder Quelle (wann zuletzt geholt, Fehler), «Jetzt aktualisieren», Kinos, Ansicht, Update.
 
 Bewusst **ohne Login**: Reel gehört ins Heimnetz, hinter Tailscale/VPN oder hinter Cloudflare Access (siehe unten). Keine externen Abhängigkeiten: nur Node.js.
@@ -84,7 +85,7 @@ Die Merkliste liegt in `/docker/reel/data` und wird von Hyper Backup mitgesicher
 
 ## 4. Sicherung
 
-Nur die Merkliste ist eigene Arbeit – das Programm holt Reel jede Nacht neu. Bei der ersten Änderung des Tages wird `data/backups/reel-JJJJ-MM-TT.json` angelegt (30 Tage), zusätzlich vor jedem Update.
+Nur Merkliste und ausgeblendete Filme sind eigene Arbeit – das Programm holt Reel jede Nacht neu. Bei der ersten Änderung des Tages wird `data/backups/reel-JJJJ-MM-TT.json` angelegt (30 Tage), zusätzlich vor jedem Update.
 
 ## Qualität und Versionen
 
@@ -100,6 +101,6 @@ Nur die Merkliste ist eigene Arbeit – das Programm holt Reel jede Nacht neu. B
 | Server | `server/` – Node.js ohne Abhängigkeiten, REST-API unter `/api`, nächtlicher Abruf im Server (kein Cronjob nötig) |
 | Quellen | `server/sources/` – je eine Datei pro Kino-Anbieter; `server/normalize.js` vereinheitlicht und führt zusammen |
 | Oberfläche | `public/` – HTML/CSS/JavaScript-Module, PWA; Filter und Gruppieren in `public/js/reel.js` |
-| Daten | `data/reel.json` (Merkliste), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
+| Daten | `data/reel.json` (Merkliste, ausgeblendete Filme), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
 | Konfiguration | `PORT` (8086), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
 | Tests | `npm test` (schnell: Quellen, Zusammenführen, Filter), `npm run test:e2e` (API, Update, Browser – braucht Playwright), `npm run test:coverage` (alles mit Testabdeckung) |

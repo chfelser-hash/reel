@@ -1,6 +1,6 @@
 // Film: Plakat, Angaben, Inhalt, Trailer und alle Vorstellungen in allen Kinos (ohne Filter).
 import { h, fill } from '../ui.js';
-import { state, routeArg, now } from '../app.js';
+import { state, routeArg, now, hideFilm, unhideFilm, hiddenOf, HIDE_LABEL } from '../app.js';
 import { nextShows, fmtDateLong, fmtRelease, dayOf } from '../reel.js';
 import { poster, filmMeta, timeChip, watchButton, cinemaName, emptyState } from './shared.js';
 
@@ -45,8 +45,12 @@ export function renderFilm(root) {
           h('h1', null, film.title),
           filmMeta(film),
           film.release && film.release > today ? h('p', { class: 'release' }, fmtRelease(film.release, today)) : null,
+          hiddenOf(film.id) ? h('div', { class: 'hidden-note' }, `Ausgeblendet: ${HIDE_LABEL[hiddenOf(film.id).reason]}`, ' ',
+            h('button', { type: 'button', class: 'btn small', onclick: () => unhideFilm(film.id) }, 'Wieder anzeigen')) : null,
           h('div', { class: 'detail-actions' },
             watchButton(film, { label: true }),
+            hiddenOf(film.id) ? null : h('button', { type: 'button', class: 'btn small', onclick: () => hideFilm(film, 'seen') }, '✓ Gesehen'),
+            hiddenOf(film.id) ? null : h('button', { type: 'button', class: 'btn small ghost', onclick: () => hideFilm(film, 'skip') }, '✕ Kein Interesse'),
             film.trailer ? h('a', { class: 'btn small', href: film.trailer, target: '_blank', rel: 'noopener' }, '▶ Trailer') : null))),
       film.synopsis ? h('p', { class: 'synopsis' }, film.synopsis) : null,
       facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])) : null,

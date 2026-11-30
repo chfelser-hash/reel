@@ -1,5 +1,5 @@
 // Datenspeicher (Aufbau wie bei Kässeli, Reisli, Bracket und Flux), zwei JSON-Dateien im Datenordner:
-// - reel.json: Merkliste – atomar geschrieben, tägliche Sicherung (30 Tage) in data/backups
+// - reel.json: Merkliste und ausgeblendete Filme – atomar geschrieben, tägliche Sicherung (30 Tage) in data/backups
 // - programm.json: zuletzt erfolgreich geholtes Programm pro Quelle – wird jede Nacht neu geholt, darum ohne Sicherung
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,8 +15,15 @@ const readJson = (file, fallback) => {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
 };
 
+export const HIDE_REASONS = ['seen', 'skip'];
+
 export function migrate(d) {
-  const out = { schema: 1, watch: [] };
+  const out = { schema: 1, watch: [], hidden: [] };
+  for (const x of Array.isArray(d?.hidden) ? d.hidden : []) {
+    if (x && typeof x.id === 'string' && x.id && HIDE_REASONS.includes(x.reason) && !out.hidden.some((y) => y.id === x.id)) {
+      out.hidden.push({ id: x.id.slice(0, 100), title: String(x.title || '').slice(0, 200), reason: x.reason, at: Number(x.at) || Date.now() });
+    }
+  }
   for (const w of Array.isArray(d?.watch) ? d.watch : []) {
     if (w && typeof w.id === 'string' && w.id && !out.watch.some((x) => x.id === w.id)) {
       out.watch.push({ id: w.id.slice(0, 100), title: String(w.title || '').slice(0, 200), addedAt: Number(w.addedAt) || Date.now() });

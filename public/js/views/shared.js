@@ -1,6 +1,6 @@
 // Bausteine, die mehrere Ansichten brauchen: Plakat, Zeit-Knopf, Filmangaben, Merken-Knopf.
-import { h } from '../ui.js';
-import { state, toggleWatch, isWatched } from '../app.js';
+import { h, modal, closeDialogOf } from '../ui.js';
+import { state, toggleWatch, isWatched, hideFilm, unhideFilm, hiddenOf, HIDE_LABEL } from '../app.js';
 import { fmtDuration, fmtAge, timeOf } from '../reel.js';
 
 export function poster(film, cls = '') {
@@ -46,6 +46,39 @@ export function watchButton(film, { label = false } = {}) {
     title: on ? 'Von der Merkliste nehmen' : 'Auf die Merkliste',
     onclick: (e) => { e.preventDefault(); e.stopPropagation(); toggleWatch(film); },
   }, on ? '★' : '☆', label ? (on ? ' Gemerkt' : ' Merken') : null);
+}
+
+/** «⋯»: Merken, Gesehen, Interessiert mich nicht */
+export function filmMenu(film) {
+  return h('button', {
+    type: 'button', class: 'more-btn', 'aria-label': `Optionen für ${film.title}`, title: 'Merken oder ausblenden',
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); openFilmMenu(film); },
+  }, '⋯');
+}
+
+export function openFilmMenu(film) {
+  const on = isWatched(film.id);
+  const hid = hiddenOf(film.id);
+  const choose = (fn) => (e) => { closeDialogOf(e.target); fn(); };
+  const content = h('div', { class: 'menu', 'data-noautofocus': '' },
+    h('button', { type: 'button', class: 'menu-item', onclick: choose(() => toggleWatch(film)) }, on ? '★ Von der Merkliste nehmen' : '☆ Auf die Merkliste'),
+    hid
+      ? h('button', { type: 'button', class: 'menu-item', onclick: choose(() => unhideFilm(film.id)) }, `↺ Wieder anzeigen (${HIDE_LABEL[hid.reason]})`)
+      : [
+        h('button', { type: 'button', class: 'menu-item', onclick: choose(() => hideFilm(film, 'seen')) }, '✓ Gesehen – ausblenden'),
+        h('button', { type: 'button', class: 'menu-item', onclick: choose(() => hideFilm(film, 'skip')) }, '✕ Interessiert mich nicht – ausblenden'),
+      ],
+    h('p', { class: 'hint' }, 'Ausgeblendete Filme findest du unter «Merkliste → Ausgeblendet» und kannst sie dort wieder anzeigen.'));
+  modal(film.title, content, [{ label: 'Abbrechen', value: null }]);
+}
+
+/** Ausgeblendete Filme wieder anzeigen */
+export function hiddenRow(x) {
+  return h('li', { class: 'hidden-row' },
+    h('div', { class: 'grow' },
+      state.data.films[x.id] ? filmLink(state.data.films[x.id], h('span', { class: 'row-title' }, x.title || x.id)) : h('span', { class: 'row-title muted' }, x.title || x.id),
+      state.data.films[x.id] ? null : h('span', { class: 'small muted' }, 'Läuft im Moment nicht')),
+    h('button', { type: 'button', class: 'btn small', onclick: () => unhideFilm(x.id) }, 'Wieder anzeigen'));
 }
 
 export const filmLink = (film, ...children) => h('a', { class: 'film-link', href: '#film/' + encodeURIComponent(film.id) }, ...children);

@@ -2,7 +2,7 @@
 import { h, fill } from '../ui.js';
 import { state, now } from '../app.js';
 import { previewLists, fmtRelease, fmtDay, dayOf } from '../reel.js';
-import { poster, filmMeta, watchButton, filmLink, emptyState } from './shared.js';
+import { poster, filmMeta, watchButton, filmMenu, filmLink, emptyState } from './shared.js';
 
 export function renderPreview(root) {
   const today = now().slice(0, 10);
@@ -24,7 +24,7 @@ function grid(films, today, firstShow) {
     return h('li', { class: 'preview-card' },
       filmLink(f, poster(f, 'medium')),
       h('div', { class: 'preview-body' },
-        h('div', { class: 'film-head' }, filmLink(f, h('h3', { class: 'film-title' }, f.title)), watchButton(f)),
+        h('div', { class: 'film-head' }, filmLink(f, h('h3', { class: 'film-title' }, f.title)), watchButton(f), filmMenu(f)),
         h('div', { class: 'release' }, fmtRelease(f.release, today)),
         pre ? h('div', { class: 'tag' }, pre) : null,
         filmMeta(f)));

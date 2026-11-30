@@ -74,6 +74,23 @@ test('Merkliste: merken, doppelt, entfernen, Fehler', async () => {
   assert.ok(fs.readdirSync(path.join(srv.dataDir, 'backups')).some((f) => /^reel-\d{4}-\d{2}-\d{2}\.json$/.test(f)));
 });
 
+test('Ausblenden: gesehen / interessiert nicht, wieder anzeigen, Fehler', async () => {
+  await api('POST', '/api/watch', { id: 'the-glass-orchard-second-harvest' });
+  assert.equal((await api('POST', '/api/hidden', { id: 'the-glass-orchard-second-harvest', reason: 'seen' })).status, 200);
+  let d = await data();
+  assert.deepEqual(d.hidden.map((x) => [x.id, x.reason, x.title]), [['the-glass-orchard-second-harvest', 'seen', 'The Glass Orchard: Second Harvest']]);
+  assert.ok(!d.watch.some((w) => w.id === 'the-glass-orchard-second-harvest'), 'gesehen → von der Merkliste');
+  // umstellen auf «interessiert nicht» ersetzt den Eintrag
+  assert.equal((await api('POST', '/api/hidden', { id: 'the-glass-orchard-second-harvest', reason: 'skip' })).status, 200);
+  d = await data();
+  assert.deepEqual(d.hidden.map((x) => x.reason), ['skip']);
+  assert.equal((await api('POST', '/api/hidden', { id: 'nebelhorn', reason: 'egal' })).status, 400);
+  assert.equal((await api('POST', '/api/hidden', { id: 'Böse!', reason: 'seen' })).status, 400);
+  assert.equal((await api('DELETE', '/api/hidden/the-glass-orchard-second-harvest')).status, 200);
+  assert.equal((await api('DELETE', '/api/hidden/the-glass-orchard-second-harvest')).status, 404);
+  assert.deepEqual((await data()).hidden, []);
+});
+
 test('Quelle fällt aus: letzter Stand bleibt, Fehler wird angezeigt', async () => {
   const before = (await data()).shows.filter((s) => s.source === 'pathe').length;
   srv.setFixture('GET https://www.pathe.ch/api/cinema/cinema-pathe-westside/shows?language=de', '!antwortet mit Fehler 403 (Zugriff gesperrt)');

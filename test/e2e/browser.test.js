@@ -120,6 +120,34 @@ test('Film öffnen, merken, Merkliste, Vorschau', { timeout: 60000 }, async () =
   await page.waitForSelector('text=Noch nichts gemerkt.');
 });
 
+test('Ausblenden: Menü, Rückgängig, Filmseite, wieder anzeigen', { timeout: 60000 }, async () => {
+  await page.click('.tab:has-text("Programm")');
+  await page.click('.view-toggle .chip:has-text("Alle")');
+  await page.waitForSelector('.film-card:has-text("Nebelhorn")');
+  // Gesehen → weg, Rückgängig → wieder da
+  await page.locator('.film-card', { hasText: 'Nebelhorn' }).locator('.more-btn').click();
+  await page.click('dialog .menu-item:has-text("Gesehen")');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.film-card .film-title')].some((e) => e.textContent === 'Nebelhorn'));
+  await page.click('.toast button:has-text("Rückgängig")');
+  await page.waitForSelector('.film-card:has-text("Nebelhorn")');
+  // Interessiert nicht → unter Merkliste → Ausgeblendet wieder anzeigen
+  await page.locator('.film-card', { hasText: 'Nebelhorn' }).locator('.more-btn').click();
+  await page.click('dialog .menu-item:has-text("Interessiert mich nicht")');
+  await page.waitForFunction(() => ![...document.querySelectorAll('.film-card .film-title')].some((e) => e.textContent === 'Nebelhorn'));
+  await page.click('.tab:has-text("Merkliste")');
+  await page.click('.hidden-block summary');
+  await page.waitForSelector('.hidden-row:has-text("Nebelhorn")');
+  assert.match(await page.locator('.hidden-group').textContent(), /Interessiert mich nicht/);
+  // Filmseite zeigt den Hinweis
+  await page.click('.hidden-row .film-link');
+  await page.waitForSelector('.hidden-note:has-text("Interessiert mich nicht")');
+  await page.click('.hidden-note button:has-text("Wieder anzeigen")');
+  await page.waitForSelector('.detail-actions button:has-text("Gesehen")');
+  await page.click('.tab:has-text("Programm")');
+  await page.waitForSelector('.film-card:has-text("Nebelhorn")');
+  await page.click('.view-toggle .chip:has-text("Filme")');
+});
+
 test('Keine Fehler in der Seite', () => {
   assert.deepEqual(errors, []);
 });

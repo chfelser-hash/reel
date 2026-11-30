@@ -137,6 +137,21 @@ export async function toggleWatch(film) {
 }
 export const isWatched = (id) => !!state.data?.watch.some((w) => w.id === id);
 
+export const HIDE_LABEL = { seen: 'Gesehen', skip: 'Interessiert mich nicht' };
+export const hiddenOf = (id) => state.data?.hidden?.find((x) => x.id === id) || null;
+
+/** Film ausblenden – mit «Rückgängig» in der Meldung */
+export async function hideFilm(film, reason) {
+  const wasWatched = isWatched(film.id);
+  const r = await act('POST', '/api/hidden', { id: film.id, title: film.title, reason });
+  if (!r) return;
+  toast(`«${film.title}» ausgeblendet (${HIDE_LABEL[reason]})`, { action: { label: 'Rückgängig', fn: async () => {
+    await act('DELETE', `/api/hidden/${encodeURIComponent(film.id)}`);
+    if (wasWatched && !isWatched(film.id)) await act('POST', '/api/watch', { id: film.id, title: film.title });
+  } } });
+}
+export const unhideFilm = (id) => act('DELETE', `/api/hidden/${encodeURIComponent(id)}`, undefined, { done: 'Wird wieder angezeigt' });
+
 // ---------- Darstellung ----------
 const main = () => document.getElementById('main');
 

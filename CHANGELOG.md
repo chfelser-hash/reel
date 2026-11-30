@@ -3,6 +3,10 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.2.0 – 2026-11-30
+- Filme ausblenden: «⋯» beim Film (oder Knöpfe auf der Filmseite) → «Gesehen» oder «Interessiert mich nicht». Der Film verschwindet aus Programm, «Alle» und Vorschau – für alle Geräte. «Gesehen» nimmt ihn auch von der Merkliste.
+- Rückgängig: sofort über «Rückgängig» in der Meldung, auf der Filmseite («Wieder anzeigen») oder jederzeit unter «Merkliste → Ausgeblendet».
+
 ## 1.1.0 – 2026-11-30
 - Programm: neue Ansicht «Alle» – jeder Film, der in den nächsten Tagen irgendwo angekündigt ist, einmal mit Zeitraum, Kinos, Anzahl Vorstellungen und den nächsten Zeiten. Sortierbar nach Titel oder nächster Vorstellung; Suche und Filter wirken auch hier.
 - Filter «Originalversion» ist neu der Standard und blendet nur Synchronfassungen aus: Deutsche und Schweizer Filme auf Deutsch oder Dialekt bleiben drin (erkannt an Originalsprache bzw. Produktionsland). Bisher gespeicherte Filter werden einmalig auf «Originalversion» umgestellt.

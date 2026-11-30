@@ -319,7 +319,9 @@ test('Ausgeschaltete Quelle (Pathé): nicht geholt, nur als Link, Kinos ausgeble
 });
 
 test('Merkliste: Migration räumt auf', () => {
-  assert.deepEqual(migrate(null), { schema: 1, watch: [] });
+  assert.deepEqual(migrate(null), { schema: 1, watch: [], hidden: [] });
+  const hm = migrate({ hidden: [{ id: 'a', reason: 'seen', title: 'A', at: 3 }, { id: 'a', reason: 'skip' }, { id: 'b', reason: 'egal' }, { id: 'c', reason: 'skip' }] });
+  assert.deepEqual(hm.hidden.map((x) => [x.id, x.reason]), [['a', 'seen'], ['c', 'skip']]);
   const m = migrate({ watch: [{ id: 'a', title: 'A', addedAt: 5 }, { id: 'a' }, { id: '' }, null, { id: 7 }, { id: 'b' }] });
   assert.deepEqual(m.watch.map((w) => w.id), ['a', 'b']);
   assert.equal(m.watch[1].title, '');
@@ -416,6 +418,13 @@ test('Oberfläche: Tage, Gruppieren, Genres, Vorschau, nächste Vorstellungen', 
   assert.equal(all[1].first, `${R.addDays(D, 1)}T20:00`, 'beta heute schon vorbei');
   assert.equal(all[0].last, `${D}T21:15`);
   assert.deepEqual(R.allFilms(data, f, `${D}T15:00`, 'naechste').map((x) => x.film.id), ['alpha', 'zeta', 'beta']);
+  // Ausgeblendete Filme fallen überall weg
+  const hid = { ...data, hidden: [{ id: 'alpha', reason: 'seen' }, { id: 'ceta', reason: 'skip' }] };
+  assert.deepEqual(R.showsOfDay(hid, f, D, `${D}T08:00`).map((s) => s.id), ['1']);
+  assert.deepEqual(R.daysWithShows(hid, f, `${D}T08:00`).map((x) => x.count), [1, 2]);
+  assert.deepEqual(R.allFilms(hid, f, `${D}T08:00`).map((x) => x.film.id), ['beta', 'zeta']);
+  assert.deepEqual(R.previewLists(hid, D).bald.map((x) => x.id), ['zeta']);
+  assert.deepEqual([...R.hiddenIds({})], []);
   assert.deepEqual(R.allFilms(data, R.cleanFilters({}), `${D}T08:00`).map((x) => x.film.id), ['alpha'], 'Standard OV: Synchronfassungen (beta, zeta) fallen weg');
   assert.equal(R.dayOf(`${D}T21:15`), D);
 });

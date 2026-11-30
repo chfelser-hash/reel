@@ -2,7 +2,7 @@
 import { h, fill, modal, chips } from '../ui.js';
 import { state, setFilters, setView, setDay, setSort, now } from '../app.js';
 import { showsOfDay, daysWithShows, groupByFilm, allFilms, fmtDay, fmtDateLong, activeFilterCount, genresOf, LANGS, FROM, FORMATS, timeOf, dayOf, DEFAULT_FILTERS } from '../reel.js';
-import { poster, filmMeta, timeChip, watchButton, filmLink, cinemaName, emptyState, hallLabel } from './shared.js';
+import { poster, filmMeta, timeChip, watchButton, filmMenu, filmLink, cinemaName, emptyState, hallLabel } from './shared.js';
 
 export function renderProgram(root) {
   const d = state.data;
@@ -51,7 +51,7 @@ function byFilm(shows) {
     h('div', { class: 'film-body' },
       h('div', { class: 'film-head' },
         filmLink(g.film, h('h2', { class: 'film-title' }, g.film.title)),
-        watchButton(g.film)),
+        watchButton(g.film), filmMenu(g.film)),
       filmMeta(g.film),
       h('div', { class: 'by-cinema' }, ...g.byCinema.map((c) => h('div', { class: 'cinema-row' },
         h('span', { class: 'cinema-name' }, cinemaName(c.cinema)),
@@ -73,7 +73,7 @@ function allView(n) {
     h('div', { class: 'film-body' },
       h('div', { class: 'film-head' },
         filmLink(g.film, h('h2', { class: 'film-title' }, g.film.title)),
-        watchButton(g.film)),
+        watchButton(g.film), filmMenu(g.film)),
       filmMeta(g.film),
       h('div', { class: 'all-when' }, h('strong', null, span(g.first, g.last)), ` · ${g.shows.length} ${g.shows.length === 1 ? 'Vorstellung' : 'Vorstellungen'}`),
       h('div', { class: 'all-where small muted' }, g.cinemas.map((c) => cinemaName(c)).join(' · ')),
@@ -93,7 +93,7 @@ function byTime(shows) {
       h('div', { class: 'row-main' },
         filmLink(film, h('span', { class: 'row-title' }, film.title)),
         h('span', { class: 'row-place' }, [cinemaName(s.cinema), hallLabel(s.hall), film.duration && `${film.duration} min`, s.note].filter(Boolean).join(' · '))),
-      watchButton(film)));
+      watchButton(film), filmMenu(film)));
   }
   return h('ul', { class: 'timeline' }, ...out);
 }

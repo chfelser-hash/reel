@@ -5,7 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Store } from './store.js';
+import { Store, HIDE_REASONS } from './store.js';
 import { createUpdater, parseChangelog } from './update.js';
 import { createFetcher, buildProgram, offFromEnv } from './fetcher.js';
 import { createGetter, createFixtureGetter, zurichNow } from './util.js';
@@ -99,6 +99,7 @@ function publicData() {
     films: p.films,
     shows: p.shows,
     watch: store.data.watch,
+    hidden: store.data.hidden,
   };
 }
 
@@ -148,6 +149,30 @@ async function api(req, res, url) {
     store.mutate((d) => {
       if (!d.watch.some((w) => w.id === m[1])) throw httpError(404, 'Nicht auf der Merkliste');
       d.watch = d.watch.filter((w) => w.id !== m[1]);
+    });
+    return send(res, 200, { rev: store.rev });
+  }
+
+  // ----- Ausgeblendet (gesehen / interessiert nicht) -----
+  if (p === '/api/hidden' && method === 'POST') {
+    const b = await readBody(req);
+    const id = String(b.id || '').trim();
+    if (!/^[a-z0-9-]{1,100}$/.test(id)) throw httpError(400, 'Film ungültig');
+    if (!HIDE_REASONS.includes(b.reason)) throw httpError(400, 'Grund ungültig');
+    const title = String(b.title || program().films[id]?.title || '').trim().slice(0, 200);
+    store.mutate((d) => {
+      d.hidden = d.hidden.filter((x) => x.id !== id);
+      d.hidden.push({ id, title, reason: b.reason, at: Date.now() });
+      // Gesehen → von der Merkliste nehmen
+      if (b.reason === 'seen') d.watch = d.watch.filter((w) => w.id !== id);
+    });
+    return send(res, 200, { rev: store.rev });
+  }
+  const mh = p.match(/^\/api\/hidden\/([a-z0-9-]{1,100})$/);
+  if (mh && method === 'DELETE') {
+    store.mutate((d) => {
+      if (!d.hidden.some((x) => x.id === mh[1])) throw httpError(404, 'Nicht ausgeblendet');
+      d.hidden = d.hidden.filter((x) => x.id !== mh[1]);
     });
     return send(res, 200, { rev: store.rev });
   }
