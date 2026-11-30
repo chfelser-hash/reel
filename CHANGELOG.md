@@ -3,6 +3,9 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.2.2 – 2026-11-30
+- Gleicher Titel in mehreren Kinos wird auch dann zusammengeführt, wenn die angegebene Dauer stark abweicht (vor dem Kinostart oft ungenau, z.B. «Dune: Part Three» 150 vs. 140 Minuten). Teile wie «Part One/Two/Three» bleiben sicher getrennt.
+
 ## 1.2.1 – 2026-11-30
 - Gleiche Filme mit unterschiedlich geschriebenen Umlauten werden zusammengeführt («De Rägebogefisch» = «De Raegebogefisch») – bisher erschienen sie doppelt.
 

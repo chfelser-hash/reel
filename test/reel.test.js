@@ -122,6 +122,7 @@ test('Titel: Schlüssel, Teile, Schreibweise', () => {
   assert.equal(titleKey('Café Müller & Söhne – Vorpremiere'), 'cafe muller und sohne');
   assert.equal(titleKey('Straße'), 'strasse');
   assert.deepEqual(titleKeys('The Hunger Games: Sunrise on the Reaping', '', null), ['the hunger games sunrise on the reaping', 'the hunger games', 'sunrise on the reaping']);
+  assert.deepEqual(titleKeys('Dune: Part Three'), ['dune part three'], '«Part Three» allein ist kein Schlüssel');
   assert.deepEqual(titleKeys('Up: Go'), ['up go']); // zu kurze Teile zählen nicht
   assert.deepEqual(titleKeys('De Rägebogefisch'), ['de ragebogefisch', 'de raegebogefisch']);
   assert.ok(titleKeys('DE RAEGEBOGEFISCH').includes('de raegebogefisch'));
@@ -158,6 +159,18 @@ test('Zusammenführen: gleiche Titel ja, widersprüchliche Dauer oder Jahr nein'
     { source: 'quinnie', films: [{ ext: 'q', title: 'DE RAEGEBOGEFISCH', duration: 70 }], shows: [] },
   ]);
   assert.deepEqual(Object.values(u.films).map((x) => x.title), ['De Rägebogefisch']);
+  // Gleicher ganzer Titel: Dauer darf vor dem Start deutlich abweichen (150 vs. 140) – aber Teil 1/2/3 bleiben getrennt
+  const dune = mergeAll([
+    { source: 'cinedome', films: [{ ext: 'b3', title: 'Dune: Part Three', duration: 150, year: 2026 }], shows: [] },
+    { source: 'quinnie', films: [{ ext: 'q1', title: 'DUNE: PART ONE', duration: 155, year: 2021 }, { ext: 'q2', title: 'DUNE: PART TWO', duration: 166, year: 2023 }, { ext: 'q3', title: 'DUNE: PART THREE', duration: 140, year: 2026 }], shows: [] },
+  ]);
+  assert.deepEqual(Object.values(dune.films).map((x) => x.title).sort(), ['Dune: Part One', 'Dune: Part Three', 'Dune: Part Two']);
+  // Nur gleicher Untertitel: weiterhin streng
+  const strict = mergeAll([
+    { source: 'pathe', films: [{ ext: 'a', title: 'Sunrise on the Reaping', duration: 140 }], shows: [] },
+    { source: 'quinnie', films: [{ ext: 'b', title: 'Panem - Sunrise on the Reaping', duration: 120 }], shows: [] },
+  ]);
+  assert.equal(Object.keys(strict.films).length, 2);
   assert.equal(r.films.kalt.poster, 'p.jpg');
   assert.deepEqual(Object.keys(r.films.kalt.links), []);
   assert.deepEqual(r.shows.map((s) => [s.film, s.source]), [['kalt', 'pathe'], ['kalt', 'rex']]);

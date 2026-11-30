@@ -102,22 +102,34 @@ export function titleKey(t) {
     .replace(/\s[-–:|]\s*(?:vorpremiere|premiere|preview|sneak preview|ov|3d|imax|4dx)\s*$/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
-/** Mögliche Schlüssel eines Titels: ganzer Titel und – bei Haupt- und Untertitel – beide Teile (wenn lang genug) */
 /** Umlaute ausgeschrieben («Rägebogefisch» → «Raegebogefisch»), damit beide Schreibweisen zusammenfinden */
 const spellUmlauts = (t) => String(t || '').replace(/[äÄ]/g, 'ae').replace(/[öÖ]/g, 'oe').replace(/[üÜ]/g, 'ue');
+// Teile wie «Part One», «Teil 2», «Chapter 3» sagen allein nichts über den Film
+const GENERIC_PART = /^(part|teil|chapter|kapitel|vol|volume|episode|folge|chapitre|partie|parte|capitolo)\b/;
 
-export function titleKeys(...titles) {
-  const keys = new Set();
+/**
+ * Schlüssel eines Titels: full = ganzer Titel (auch mit ausgeschriebenen Umlauten),
+ * parts = Haupt- und Untertitel einzeln (lang genug und nicht nur «Part Two»).
+ */
+export function titleKeySets(...titles) {
+  const full = new Set();
+  const parts = new Set();
   for (const raw of titles) {
-   for (const t of [raw, spellUmlauts(raw)]) {
-    const k = titleKey(t);
-    if (!k) continue;
-    keys.add(k);
-    const parts = String(t).split(/\s[-–]\s|:\s/);
-    if (parts.length > 1) for (const p of parts) { const pk = titleKey(p); if (pk.length >= 8) keys.add(pk); }
-   }
+    for (const t of [raw, spellUmlauts(raw)]) {
+      const k = titleKey(t);
+      if (!k) continue;
+      full.add(k);
+      const ps = String(t).split(/\s[-–]\s|:\s/);
+      if (ps.length > 1) for (const p of ps) { const pk = titleKey(p); if (pk.length >= 8 && !GENERIC_PART.test(pk)) parts.add(pk); }
+    }
   }
-  return [...keys];
+  for (const k of full) parts.delete(k);
+  return { full: [...full], parts: [...parts] };
+}
+/** Alle Schlüssel eines Titels (ganzer Titel und Teile) */
+export function titleKeys(...titles) {
+  const { full, parts } = titleKeySets(...titles);
+  return [...full, ...parts];
 }
 /** «DIE ODYSSEE» → «Die Odyssee»; normale Schreibweise bleibt, wie sie ist */
 export function smartCase(t) {
@@ -158,8 +170,12 @@ const PREFER = {
 };
 const FIELDS = ['originalTitle', 'duration', 'age', 'year', 'country', 'director', 'cast', 'trailer', 'release'];
 
-const compatible = (a, b) => {
-  if (a.duration && b.duration && Math.abs(a.duration - b.duration) > 8) return false;
+/**
+ * Passen Dauer und Jahr zusammen? Bei gleichem ganzem Titel grosszügig (vor dem Kinostart sind Längen oft ungenau),
+ * bei nur gleichem Haupt- oder Untertitel streng.
+ */
+const compatible = (a, b, exact) => {
+  if (a.duration && b.duration && Math.abs(a.duration - b.duration) > (exact ? 25 : 8)) return false;
   if (a.year && b.year && Math.abs(a.year - b.year) > 1) return false;
   return true;
 };
@@ -176,10 +192,13 @@ export function mergeAll(results) {
   const sorted = [...results].sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
   for (const r of sorted) {
     for (const f of r.films) {
-      const keys = titleKeys(f.title, f.originalTitle, ...(f.altTitles || []));
-      let g = groups.find((x) => keys.some((k) => x.keys.has(k)) && compatible(x, f) && !x.items.some((i) => i.source === r.source));
-      if (!g) { g = { keys: new Set(), items: [], duration: null, year: null }; groups.push(g); }
-      keys.forEach((k) => g.keys.add(k));
+      const { full, parts } = titleKeySets(f.title, f.originalTitle, ...(f.altTitles || []));
+      const free = (x) => !x.items.some((i) => i.source === r.source);
+      let g = groups.find((x) => free(x) && full.some((k) => x.full.has(k)) && compatible(x, f, true))
+        || groups.find((x) => free(x) && [...full, ...parts].some((k) => x.full.has(k) || x.parts.has(k)) && compatible(x, f, false));
+      if (!g) { g = { full: new Set(), parts: new Set(), items: [], duration: null, year: null }; groups.push(g); }
+      full.forEach((k) => g.full.add(k));
+      parts.forEach((k) => g.parts.add(k));
       g.items.push({ source: r.source, film: f });
       g.duration ||= f.duration || null;
       g.year ||= f.year || null;
