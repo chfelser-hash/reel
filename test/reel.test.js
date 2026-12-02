@@ -1,4 +1,4 @@
-// Schnelle Tests ohne Server: Hilfen, Vereinheitlichen, Zusammenführen, alle vier Quellen mit erfundenen
+// Schnelle Tests ohne Server: Hilfen, Vereinheitlichen, Zusammenführen, alle Quellen mit erfundenen
 // Testdaten (aufgebaut wie die echten Antworten der Kinos) und die Filter/Gruppierung der Oberfläche.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,8 @@ import * as quinnie from '../server/sources/quinnie.js';
 import * as pathe from '../server/sources/pathe.js';
 import * as blue from '../server/sources/blue.js';
 import * as rex from '../server/sources/rex.js';
-import { createFetcher, buildProgram, SOURCES, offFromEnv } from '../server/fetcher.js';
+import * as searchch from '../server/sources/searchch.js';
+import { createFetcher, buildProgram, SOURCES, offFromEnv, effectiveOff } from '../server/fetcher.js';
 import { Store, migrate, cleanLists, cleanPrefs } from '../server/store.js';
 import * as R from '../public/js/reel.js';
 
@@ -312,27 +313,29 @@ test('Abruf: Fehler einer Quelle lässt den alten Stand stehen; Programm ab heut
   assert.equal(again.program.sources.eins.shows.length, 2);
   assert.match(again.snapshot('test'), /^test-/);
   assert.ok(again.listBackups().length >= 1);
-  assert.equal(SOURCES.length, 4);
+  assert.equal(SOURCES.length, 5);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('Ausgeschaltete Quelle (Pathé): nicht geholt, nur als Link, Kinos ausgeblendet', async () => {
-  assert.deepEqual([...offFromEnv(undefined)], ['pathe']);
+  assert.deepEqual([...offFromEnv(undefined)], ['pathe', 'searchch']);
   assert.deepEqual([...offFromEnv('')], []);
   assert.deepEqual([...offFromEnv(' pathe , rex ')], ['pathe', 'rex']);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-off-'));
   const store = new Store(dir);
-  const off = offFromEnv('pathe');
+  const off = offFromEnv('pathe,searchch');
   const calls = [];
   const logged = (g) => async (url, o) => { calls.push(url); return g(url, o); };
   await createFetcher({ store, get: logged(get), off, log: () => {} }).run();
   assert.ok(calls.length > 0);
-  assert.ok(!calls.some((u) => u.includes('pathe.ch')), 'Pathé wird nicht abgefragt');
+  assert.ok(!calls.some((u) => u.includes('pathe.ch') || u.includes('search.ch')), 'Pathé wird nicht abgefragt, auch nicht über search.ch');
   const p = buildProgram(store, SOURCES, zurichNow(), off);
   const pa = p.sources.find((s) => s.id === 'pathe');
   assert.equal(pa.off, true);
   assert.match(pa.url, /pathe\.ch/);
   assert.match(pa.reason, /sperrt/);
+  assert.equal(pa.elsewhere, true, 'Pathé als Link «Nicht in Reel»');
+  assert.equal(p.sources.find((s) => s.id === 'searchch').elsewhere, false, 'der Ersatz erscheint nicht als eigenes Kino');
   assert.ok(!p.cinemas.some((c) => c.id === 'pathe'));
   assert.equal(p.cinemas.length, 8);
   assert.ok(!p.shows.some((s) => s.source === 'pathe'));
@@ -533,4 +536,95 @@ test('Oberfläche: Tage, Gruppieren, Genres, Vorschau, nächste Vorstellungen', 
   assert.deepEqual([...R.hiddenIds({})], []);
   assert.deepEqual(R.allFilms(data, R.cleanFilters({}), `${D}T08:00`).map((x) => x.film.id), ['alpha'], 'Standard OV: Synchronfassungen (beta, zeta) fallen weg');
   assert.equal(R.dayOf(`${D}T21:15`), D);
+});
+
+test('search.ch: Tage, Seiten, Säle, Formate, Sprache und Originalsprache', async () => {
+  const d0 = fx('searchch-day0.html');
+  assert.deepEqual(searchch.parseDays(d0), [today, addDays(today, 1), addDays(today, 2)]);
+  assert.equal(searchch.parseSelected(d0), today);
+  assert.equal(searchch.parseSelected('<p>nichts</p>'), null);
+  assert.throws(() => searchch.parseDays('<p>nichts</p>'), /Tagesauswahl/);
+  assert.throws(() => searchch.parseDay('<p>Wartung</p>', today), /nicht lesbar/);
+  assert.deepEqual(searchch.parseDay(fx('searchch-empty.html'), today), { films: [], shows: [] });
+  const day = searchch.parseDay(d0, today);
+  const hexed = day.films.find((f) => f.ext === 'Hexed');
+  assert.equal(hexed.title, 'Wie Verhext');
+  assert.equal(hexed.originalTitle, 'Hexed');
+  assert.deepEqual(hexed.genres, ['Animation', 'Komödie', 'Familie']);
+  assert.equal(hexed.age, '6');
+  const hs = day.shows.find((s) => s.film === 'Hexed');
+  assert.equal(hs.start, `${today}T09:15`, 'einstellige Stunde wird ergänzt');
+  assert.equal(hs.hall, '11');
+  assert.deepEqual(hs.formats, ['3D', '4DX']);
+  assert.equal(hs.cinema, 'pathe');
+  assert.match(hs.url, /^https:\/\/www\.pathe\.ch\//);
+  const neb = day.shows.filter((s) => s.film === 'Nebelhorn');
+  assert.deepEqual(neb.map((s) => [s.start.slice(11), s.hall, s.lang.label, s.formats.join()]), [['13:45', '1', 'E/d/f', 'IMAX'], ['20:30', '1', 'E/d/f', 'IMAX'], ['17:00', '9', 'D', '']]);
+  assert.equal(day.films.find((f) => f.ext === 'Nebelhorn').synopsis, 'Ein Leuchtturmwärter und das Signal, das niemand hören will.');
+  assert.equal(day.films.find((f) => f.ext === 'Bergdorf').age, null);
+
+  const r = await searchch.load(get, { today });
+  assert.equal(r.shows.length, 7);
+  assert.deepEqual(r.shows.map((s) => s.start), [...r.shows.map((s) => s.start)].sort());
+  const lang = Object.fromEntries(r.films.map((f) => [f.ext, f.originalLanguage]));
+  assert.deepEqual(lang, { Nebelhorn: 'en', Hexed: 'und', Bergdorf: null, 'Turkish-Night': 'tr' });
+  assert.equal(r.shows.find((s) => s.film === 'Turkish-Night').lang.label, 'Türk/d');
+  // Tage vor heute werden nicht geholt, ein leerer Plan ist ein Fehler
+  const calls = [];
+  await searchch.load(async (u, o) => { calls.push(u); return get(u, o); }, { today: addDays(today, 1) });
+  assert.deepEqual(calls.map((u) => u.replace(/.*Westside/, '')), ['', `/${addDays(today, 1)}`, `/${addDays(today, 2)}`]);
+  await assert.rejects(searchch.load(async () => '<select name="date"></select>', { today }), /keine Tage/);
+  await assert.rejects(searchch.load(async () => fx('searchch-empty.html'), { today }), /keine Vorstellungen/);
+});
+
+test('search.ch als Ersatz für Pathé: nur wenn Pathé aus ist, Quellenangabe, keine doppelten Vorstellungen', async () => {
+  // Pathé an → Ersatz automatisch aus
+  assert.deepEqual([...effectiveOff(SOURCES, new Set())], ['searchch']);
+  assert.deepEqual([...effectiveOff(SOURCES, new Set(['pathe']))], ['pathe']);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-sch-'));
+  const store = new Store(dir);
+  const calls = [];
+  const logged = async (url, o) => { calls.push(url); return get(url, o); };
+  const off = offFromEnv('pathe');
+  await createFetcher({ store, get: logged, off, log: () => {} }).run();
+  assert.ok(calls.some((u) => u.includes('search.ch')));
+  assert.ok(!calls.some((u) => u.includes('pathe.ch')));
+  const p = buildProgram(store, SOURCES, zurichNow(), off);
+  assert.ok(p.cinemas.some((c) => c.id === 'pathe'), 'Pathé Westside wird angezeigt');
+  assert.equal(p.cinemas.length, 9);
+  const sch = p.sources.find((s) => s.id === 'searchch');
+  assert.equal(sch.ok, true);
+  assert.equal(sch.credit.label, 'Pathé-Programm via search.ch');
+  const pa = p.sources.find((s) => s.id === 'pathe');
+  assert.equal(pa.elsewhere, false, 'kein Link «Nicht in Reel», das Programm ist ja da');
+  assert.match(pa.reason, /Ersatz eingeschaltet/);
+  const shows = p.shows.filter((s) => s.source === 'searchch');
+  assert.ok(shows.length > 0);
+  // Nebelhorn kommt auch von anderen Quellen: ein Film, Link zu search.ch
+  const neb = Object.values(p.films).find((f) => f.links?.searchch?.includes('Nebelhorn'));
+  assert.ok(neb);
+  assert.equal(neb.origDe, false, 'englische Fassung → keine deutsche Originalversion');
+  const hexed = Object.values(p.films).find((f) => f.title === 'Wie Verhext');
+  assert.equal(hexed.origDe, false, 'Originaltitel → nicht deutsch');
+
+  // Pathé an: search.ch wird nicht geholt und nicht angezeigt
+  const store2 = new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'reel-sch2-')));
+  calls.length = 0;
+  const f2 = createFetcher({ store: store2, get: logged, off: new Set(), log: () => {} });
+  await f2.run();
+  assert.ok(!calls.some((u) => u.includes('search.ch')));
+  const p2 = buildProgram(store2, SOURCES, zurichNow(), f2.off);
+  const s2 = p2.sources.find((s) => s.id === 'searchch');
+  assert.equal(s2.off, true);
+  assert.match(s2.reason, /Nicht nötig/);
+  assert.ok(!p2.shows.some((s) => s.source === 'searchch'));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Abruf: längere Pause für search.ch', async () => {
+  const times = [];
+  const g = createGetter({ delayMs: 0, fetchImpl: async () => { times.push(Date.now()); return new Response('x'); } });
+  await g('https://search.ch/a', { as: 'text' });
+  await g('https://search.ch/b', { as: 'text' });
+  assert.ok(times[1] - times[0] >= 1900, 'mindestens 2 s zwischen zwei Seiten');
 });

@@ -3,6 +3,11 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.5.0 – 2026-12-02
+- Pathé Westside über search.ch: Solange Pathé automatische Abfragen sperrt, kann Reel das Westside-Programm von search.ch holen – einmal pro Nacht, nur die rund 6 Tagesseiten des Westside mit 2 s Pause, ohne Plakate. Standardmässig aus; einschalten mit der Zeile `SOURCES_OFF=pathe` in einer Datei `.env` im Reel-Ordner, dann `sudo docker compose up -d`. Im Programm steht dann «Pathé-Programm via search.ch», beim Film ein Link zu search.ch; ein Tipp auf eine Zeit öffnet die Pathé-Seite.
+- Ist Pathé selbst eingeschaltet, wird search.ch nie abgefragt (keine doppelten Vorstellungen).
+- Sprachen Albanisch, Türkisch, Hindi und Portugiesisch werden einheitlich angezeigt («Alb/d», «Türk/d»).
+
 ## 1.4.0 – 2026-11-30
 - Filter (Kinos, Sprache, Beginn, Format, Genre), Ansicht (Filme/Zeit/Alle) und Sortierung gehören jetzt zum Konto und gelten auf allen Geräten – einmal einstellen, auch auf einem neuen Handy nach dem Anmelden. Die bisherige Einstellung des Geräts wird beim ersten Öffnen ins Konto übernommen.
 - Einstellungen: «Programm anzeigen» entfernt – die Ansicht wählst du direkt im Programm (Filme | Zeit | Alle).

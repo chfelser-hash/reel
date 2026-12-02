@@ -4,6 +4,8 @@ import path from 'node:path';
 
 export const UA = 'Reel/1.0 (private Kinoprogramm-App; +https://github.com/chfelser-hash/reel)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Längere Pause für Anbieter, die nur Seiten (keine Schnittstelle) haben
+export const HOST_DELAY = { 'search.ch': 2000 };
 
 /**
  * Abruf-Funktion für die Quellen: ehrliche Kennung, Zeitlimit und eine kurze Pause zwischen zwei Anfragen
@@ -13,7 +15,7 @@ export function createGetter({ delayMs = 400, timeoutMs = 20000, fetchImpl = glo
   const last = new Map();
   return async function get(url, { method = 'GET', body, headers = {}, as = 'json' } = {}) {
     const host = new URL(url).host;
-    const wait = (last.get(host) || 0) + delayMs - Date.now();
+    const wait = (last.get(host) || 0) + Math.max(delayMs, HOST_DELAY[host] || 0) - Date.now();
     if (wait > 0) await sleep(wait);
     last.set(host, Date.now());
     let res;

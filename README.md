@@ -3,7 +3,7 @@
 Das Kinoprogramm der Stadt Bern auf einen Blick – Geschwister von [Kässeli](https://github.com/chfelser-hash/kaesseli), [Reisli](https://github.com/chfelser-hash/reisli), [Bracket](https://github.com/chfelser-hash/bracket) und [Flux](https://github.com/chfelser-hash/flux).
 Läuft im Browser auf Handy und PC, das Programm holt die eigene Synology NAS jede Nacht direkt bei den Kinos.
 
-**Kinos:** Quinnie (cineBubenberg, cineClub, cineMovie, cineCamera, cineABC), Cinedome Muri (blue Cinema), Rex und Kellerkino. **Pathé Westside** sperrt automatische Abfragen von Servern (Fehler 403) – Reel zeigt dafür einen Link zum Pathé-Programm (siehe `SOURCES_OFF`).
+**Kinos:** Quinnie (cineBubenberg, cineClub, cineMovie, cineCamera, cineABC), Cinedome Muri (blue Cinema), Rex und Kellerkino. **Pathé Westside** sperrt automatische Abfragen von Servern (Fehler 403) – Reel zeigt dafür einen Link zum Pathé-Programm oder holt es auf Wunsch über search.ch (siehe `SOURCES_OFF`).
 
 - **Programm** – Tag wählen, dann jeder Film einmal mit allen Zeiten in allen Kinos (oder umgeschaltet: alle Vorstellungen nach Uhrzeit). Ein Tipp auf eine Zeit öffnet die Ticketseite des Kinos. Suche nach Titel, Regie und Darstellern.
 - **Filter** – Kinos, Sprache (Deutsch / Originalversion), Beginn (ab 17, 19, 21 Uhr), Format (3D, IMAX, 4DX), Genre. Gehören zum Konto und gelten auf allen Geräten.
@@ -27,13 +27,15 @@ Reel liest nur, was die Kinos auf ihren eigenen Webseiten veröffentlichen – �
 |---|---|---|
 | quinnie.ch | cineBubenberg, cineClub, cineMovie 1–3, cineCamera, cineABC | Programm als JSON (WordPress, mit Sicherheits-Token der Startseite), pro Film die Detailseite für Saal, Sprache und Angaben |
 | pathe.ch | Pathé Westside | JSON: Filme des Kinos, pro Film Angaben und Vorstellungen – **standardmässig aus**, weil Pathé Abfragen von Servern sperrt |
+| search.ch | Pathé Westside (Ersatz) | HTML: die Seite des Westside pro Tag (rund 6 Seiten, 2 s Pause dazwischen, keine Bilder) – **standardmässig aus**, nur wenn `pathe` aus ist |
 | bluecinema.ch | Cinedome Muri | JSON: alle Vorstellungen und Filme in einer Abfrage |
 | backbone.rexbern.ch | Rex 1, Rex 2, Kellerkino | JSON: Säle, Agenda der nächsten 14 Tage, pro Film die Angaben (mit Sprache pro Vorstellung) |
 
 - **Ausfall:** Liefert eine Quelle nichts (Seite umgebaut, gesperrt, offline), bleibt ihr letzter Stand stehen und «Einstellungen → Quellen» zeigt den Fehler. Die anderen Quellen laufen unabhängig weiter.
 - **Gleiche Filme** aus mehreren Kinos werden zu einem Film zusammengeführt – über den Titel, den Originaltitel oder Haupt-/Untertitel («The Hunger Games: Sunrise on the Reaping» = «Die Tribute von Panem – Sunrise on the Reaping»), sofern Dauer und Jahr nicht widersprechen.
 - **Sprache** wird vereinheitlicht: `D`, `Dialekt`, `E/d/f` (Englisch mit deutschen und französischen Untertiteln), `OV/d` usw. Deutsch und Dialekt sind grün markiert.
-- Sammelseiten werden bewusst nicht abgefragt: search.ch verbietet automatische Zugriffe in den Nutzungsbedingungen, Cineman sperrt sie.
+- **Pathé über search.ch (Ersatz):** search.ch erlaubt Herunterladen für den persönlichen, nicht kommerziellen Gebrauch, verbietet aber Zugriffe, die den Dienst belasten, und das Reproduzieren der Inhalte – eine Grauzone. Darum standardmässig aus und bewusst zurückhaltend: einmal pro Nacht, nur das Westside, ehrliche Kennung, Quellenangabe in Reel, keine Plakate. Einschalten: im Reel-Ordner auf der NAS eine Datei `.env` mit der Zeile `SOURCES_OFF=pathe` anlegen und `sudo docker compose up -d` (die Datei bleibt bei Updates erhalten). Sperrt search.ch oder ändert es die Regeln, wieder ausschalten. Läuft Pathé direkt (`pathe` nicht in `SOURCES_OFF`), wird search.ch nicht abgefragt.
+- Cineman sperrt automatische Zugriffe und wird nicht abgefragt.
 
 **Quellen von Hand prüfen** (z.B. nach der Installation oder wenn eine Quelle rot ist):
 ```sh
@@ -117,5 +119,5 @@ Nur Konten, Merklisten und ausgeblendete Filme sind eigene Arbeit – das Progra
 | Quellen | `server/sources/` – je eine Datei pro Kino-Anbieter; `server/normalize.js` vereinheitlicht und führt zusammen |
 | Oberfläche | `public/` – HTML/CSS/JavaScript-Module, PWA; Filter und Gruppieren in `public/js/reel.js` |
 | Daten | `data/reel.json` (Konten mit Merkliste und ausgeblendeten Filmen, Einladungen, Sitzungen), `data/programm.json` (letzter Stand pro Quelle), `data/backups/` |
-| Konfiguration | `PORT` (8086), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe`; leer = alle Quellen), `FETCH_COOLDOWN_MIN` (30), `LOGIN_MAX_FAILS` (10), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
+| Konfiguration | `PORT` (8086), `DATA_DIR` (./data), `FETCH_AT` (04:30, `off` = aus), `SOURCES_OFF` (`pathe,searchch`; `pathe` = Pathé über search.ch; leer = alle Quellen), `FETCH_COOLDOWN_MIN` (30), `LOGIN_MAX_FAILS` (10), `RESTART_ON_UPDATE`, `UPDATE_ENABLED` |
 | Tests | `npm test` (schnell: Quellen, Zusammenführen, Filter), `npm run test:e2e` (API, Update, Browser – braucht Playwright), `npm run test:coverage` (alles mit Testabdeckung) |

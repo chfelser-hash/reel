@@ -4,7 +4,7 @@ import { state, routeArg, now, hideFilm, unhideFilm, hiddenOf, HIDE_LABEL } from
 import { nextShows, fmtDateLong, fmtRelease, dayOf } from '../reel.js';
 import { poster, filmMeta, timeChip, watchButton, cinemaName, emptyState } from './shared.js';
 
-const SOURCE_NAMES = { pathe: 'Pathé', cinedome: 'blue Cinema', quinnie: 'Quinnie', rex: 'Rex' };
+const SOURCE_NAMES = { pathe: 'Pathé', cinedome: 'blue Cinema', quinnie: 'Quinnie', rex: 'Rex', searchch: 'search.ch' };
 
 export function renderFilm(root) {
   const d = state.data;
@@ -62,6 +62,6 @@ export function renderFilm(root) {
             h('span', { class: 'cinema-name' }, cinemaName(c)),
             h('div', { class: 'times' }, ...list.map((s) => timeChip(s))))))))
         : h('p', { class: 'muted' }, film.release > today ? 'Noch keine Vorstellungen angekündigt.' : 'Keine weiteren Vorstellungen.'),
-      Object.keys(film.links || {}).length ? h('p', { class: 'sources-links small' }, 'Beim Kino: ',
+      Object.keys(film.links || {}).length ? h('p', { class: 'sources-links small' }, 'Mehr dazu: ',
         ...Object.entries(film.links).flatMap(([s, url], i) => [i ? ' · ' : null, h('a', { href: url, target: '_blank', rel: 'noopener' }, SOURCE_NAMES[s] || s)])) : null));
 }

@@ -139,7 +139,7 @@ function publicData(user) {
     fetchAt: FETCH_AT,
     cinemas: p.cinemas,
     // Fehler und Zeiten der Quellen nur für Admins; alle sehen, welche Kinos nur als Link dabei sind
-    sources: user.admin ? p.sources : p.sources.map(({ id, name, off, url }) => ({ id, name, off: !!off, url })),
+    sources: user.admin ? p.sources : p.sources.map(({ id, name, off, url, elsewhere, credit }) => ({ id, name, off: !!off, url, elsewhere: !!elsewhere, credit: credit || null })),
     nextFetchAllowed: user.admin ? lastFetchStart + FETCH_COOLDOWN : null,
     films: p.films,
     shows: p.shows,

@@ -14,5 +14,8 @@
   "GET https://backbone.rexbern.ch/api/halls": "rex-halls.json",
   "GET https://backbone.rexbern.ch/api/agenda-by-date/{{D0}}/14": "rex-agenda.json",
   "GET https://backbone.rexbern.ch/api/movie/stille-wasser": "rex-movie-stille-wasser.json",
-  "GET https://backbone.rexbern.ch/api/movie/kalte-spur": "rex-movie-kalte-spur.json"
+  "GET https://backbone.rexbern.ch/api/movie/kalte-spur": "rex-movie-kalte-spur.json",
+  "GET https://search.ch/kino/Bern/Pathe-Westside": "searchch-day0.html",
+  "GET https://search.ch/kino/Bern/Pathe-Westside/{{D1}}": "searchch-day1.html",
+  "GET https://search.ch/kino/Bern/Pathe-Westside/{{D2}}": "searchch-empty.html"
 }

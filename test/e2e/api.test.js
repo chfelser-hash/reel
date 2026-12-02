@@ -44,7 +44,10 @@ test('Programm holen: alle vier Quellen, gleiche Filme zusammengeführt', async 
   await srv.fetchProgram(api);
   const d = await data();
   assert.ok(d.fetchedAt);
-  assert.deepEqual(d.sources.map((s) => [s.id, s.ok]), [['pathe', true], ['cinedome', true], ['quinnie', true], ['rex', true]]);
+  assert.deepEqual(d.sources.map((s) => [s.id, s.ok]), [['pathe', true], ['searchch', null], ['cinedome', true], ['quinnie', true], ['rex', true]]);
+  // Pathé direkt an → der Ersatz über search.ch ist aus und nicht doppelt da
+  assert.equal(d.sources[1].off, true);
+  assert.ok(!d.shows.some((s) => s.source === 'searchch'));
   const neb = d.films.nebelhorn;
   assert.equal(neb.title, 'Nebelhorn');
   assert.deepEqual(Object.keys(neb.links).sort(), ['cinedome', 'pathe', 'quinnie']);

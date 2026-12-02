@@ -153,12 +153,16 @@ export function openFilters() {
   ]);
 }
 
-/** Kinos, deren Programm Reel nicht holen kann (z.B. Pathé) – mit Link zum Kino */
+/** Kinos, deren Programm Reel nicht holen kann (z.B. Pathé) – mit Link zum Kino; dazu Quellenangaben */
 function elsewhere() {
-  const off = state.data.sources.filter((s) => s.off && s.url);
-  if (!off.length) return null;
-  return h('p', { class: 'elsewhere small' }, 'Nicht in Reel: ',
-    ...off.flatMap((s, i) => [i ? ' · ' : null, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.name} ↗`)]));
+  const off = state.data.sources.filter((s) => s.off && s.url && s.elsewhere !== false);
+  const credits = state.data.sources.filter((s) => !s.off && s.credit?.url);
+  if (!off.length && !credits.length) return null;
+  return h('p', { class: 'elsewhere small' },
+    off.length ? 'Nicht in Reel: ' : null,
+    ...off.flatMap((s, i) => [i ? ' · ' : null, h('a', { href: s.url, target: '_blank', rel: 'noopener' }, `${s.name} ↗`)]),
+    off.length > 0 && credits.length > 0 ? ' · ' : null,
+    ...credits.flatMap((s, i) => [i ? ' · ' : null, h('a', { href: s.credit.url, target: '_blank', rel: 'noopener' }, `${s.credit.label} ↗`)]));
 }
 
 function noMatch() {
