@@ -19,7 +19,7 @@ services:
       - RESTART_ON_UPDATE=true
       # Programm jede Nacht um diese Zeit holen (Zürcher Zeit); «off» schaltet den Abruf aus
       - FETCH_AT=04:30
-      # Ausgeschaltete Quellen (kommagetrennt). Pathé sperrt automatische Abfragen.
-      # Standard «pathe,searchch» = Pathé nur als Link. Pathé über search.ch: in der Datei .env neben dieser
-      # Datei «SOURCES_OFF=pathe» eintragen (bleibt bei Updates erhalten), dann «docker compose up -d».
-      - SOURCES_OFF=${SOURCES_OFF:-pathe,searchch}
+      # Ausgeschaltete Quellen (kommagetrennt). Pathé sperrt automatische Abfragen, darum kommt das
+      # Westside-Programm über search.ch. Ohne search.ch (Pathé nur als Link): in einer Datei .env neben
+      # dieser Datei «SOURCES_OFF=pathe,searchch» eintragen, dann «docker compose up -d».
+      - SOURCES_OFF=${SOURCES_OFF:-pathe}

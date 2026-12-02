@@ -318,7 +318,7 @@ test('Abruf: Fehler einer Quelle lässt den alten Stand stehen; Programm ab heut
 });
 
 test('Ausgeschaltete Quelle (Pathé): nicht geholt, nur als Link, Kinos ausgeblendet', async () => {
-  assert.deepEqual([...offFromEnv(undefined)], ['pathe', 'searchch']);
+  assert.deepEqual([...offFromEnv(undefined)], ['pathe']);
   assert.deepEqual([...offFromEnv('')], []);
   assert.deepEqual([...offFromEnv(' pathe , rex ')], ['pathe', 'rex']);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-off-'));

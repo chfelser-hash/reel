@@ -1,6 +1,6 @@
 // Pathé Westside über search.ch – Ersatz, solange Pathé automatische Abfragen sperrt.
 // search.ch erlaubt das Herunterladen für den persönlichen, nicht kommerziellen Gebrauch. Darum rücksichtsvoll:
-// standardmässig aus, einmal pro Nacht, nur die Seiten des Westside (eine pro Tag, rund 6), 2 s Pause zwischen
+// einmal pro Nacht, nur die Seiten des Westside (eine pro Tag, rund 6), 2 s Pause zwischen
 // den Seiten (siehe HOST_DELAY in util.js), ehrliche Kennung, keine Bilder. Sperrt search.ch, bleibt es aus.
 import { htmlText, decode } from '../util.js';
 import { parseLang, normAge } from '../normalize.js';
@@ -11,7 +11,7 @@ export const url = 'https://search.ch/kino/Bern/Pathe-Westside';
 export const credit = { label: 'Pathé-Programm via search.ch', url };
 // Ersatz für die Quelle «pathe»: wird nur geholt, wenn Pathé selbst ausgeschaltet ist
 export const fallbackFor = 'pathe';
-export const offReason = 'Standardmässig aus. Einschalten mit SOURCES_OFF=pathe (ohne «searchch»).';
+export const offReason = 'Ausgeschaltet (SOURCES_OFF enthält «searchch»).';
 const BASE = 'https://search.ch';
 const PATHE = 'https://www.pathe.ch/en/cinemas/cinema-pathe-westside';
 const MAX_DAYS = 10;

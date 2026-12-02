@@ -10,8 +10,8 @@ import { zurichNow } from './util.js';
 
 export const SOURCES = [pathe, searchch, blue, quinnie, rex];
 
-/** Ausgeschaltete Quellen aus SOURCES_OFF (kommagetrennt, Standard «pathe,searchch»; leer = alle an) */
-export const offFromEnv = (v = process.env.SOURCES_OFF) => new Set(String(v ?? 'pathe,searchch').split(',').map((x) => x.trim()).filter(Boolean));
+/** Ausgeschaltete Quellen aus SOURCES_OFF (kommagetrennt, Standard «pathe» = Pathé über search.ch; leer = alle an) */
+export const offFromEnv = (v = process.env.SOURCES_OFF) => new Set(String(v ?? 'pathe').split(',').map((x) => x.trim()).filter(Boolean));
 
 /**
  * Tatsächlich ausgeschaltet: SOURCES_OFF plus jeder Ersatz (fallbackFor), dessen Hauptquelle eingeschaltet ist –

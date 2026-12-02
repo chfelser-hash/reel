@@ -3,6 +3,9 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.5.1 – 2026-12-02
+- Pathé Westside über search.ch ist jetzt standardmässig eingeschaltet – nach dem Update ist das Westside-Programm ohne weitere Einstellung da. Ausschalten mit `SOURCES_OFF=pathe,searchch` in einer Datei `.env`.
+
 ## 1.5.0 – 2026-12-02
 - Pathé Westside über search.ch: Solange Pathé automatische Abfragen sperrt, kann Reel das Westside-Programm von search.ch holen – einmal pro Nacht, nur die rund 6 Tagesseiten des Westside mit 2 s Pause, ohne Plakate. Standardmässig aus; einschalten mit der Zeile `SOURCES_OFF=pathe` in einer Datei `.env` im Reel-Ordner, dann `sudo docker compose up -d`. Im Programm steht dann «Pathé-Programm via search.ch», beim Film ein Link zu search.ch; ein Tipp auf eine Zeit öffnet die Pathé-Seite.
 - Ist Pathé selbst eingeschaltet, wird search.ch nie abgefragt (keine doppelten Vorstellungen).
