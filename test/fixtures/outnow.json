@@ -1,0 +1,24 @@
+{
+  "schedule": [
+    {"key": "s1", "timestamp": "{{D0}}T20:15:00+01:00", "date": "{{D0}}", "time": "20:15", "title": "Nebelhorn", "language": "En/de/fr", "age_restriction": "12/14", "version": ["IMAX"], "reservation": "https://outnow.ch/Kinoprogramm/Bern/PatheWestside/#screening-s1", "lang": {"short": "E/d/f", "iso": "ENG/deu/fra"}, "cinema": "p1", "screen": "sc1", "movie": "m1", "hash": "a1"},
+    {"key": "s2", "timestamp": "{{D1}}T14:00:00+01:00", "date": "{{D1}}", "time": "14:00", "title": "Nebelhorn", "language": "De", "age_restriction": "12/14", "version": ["3D", "4DX"], "reservation": "https://outnow.ch/Kinoprogramm/Bern/PatheWestside/#screening-s2", "lang": {"short": "D", "iso": "DEU"}, "cinema": "p1", "screen": "sc3", "movie": "m1", "hash": "a2"},
+    {"key": "s3", "timestamp": "{{D1}}T9:30:00+01:00", "date": "{{D1}}", "time": "9:30", "title": "Bergdorf", "cinema": "p1", "movie": "m2", "hash": "a3"},
+    {"key": "s4", "timestamp": "{{D2}}T10:00:00+01:00", "date": "{{D2}}", "time": "10:00", "title": "Festtagsspass mit Peppa - Das Kinoerlebnis", "language": "De", "lang": {"short": "D", "iso": "DEU"}, "cinema": "p1", "screen": "sc2", "movie": null, "hash": "a4"},
+    {"key": "s5", "timestamp": "{{D0}}T18:00:00+01:00", "date": "{{D0}}", "time": "18:00", "title": "Andere Stadt", "language": "D", "cinema": "q1", "screen": "sc9", "movie": "m2", "hash": "a5"},
+    {"key": "s6", "date": "{{D0}}", "cinema": "p1", "movie": "m2", "hash": "a6"}
+  ],
+  "cinemas": {
+    "p1": {"name": "Pathé Westside", "location": "Riedbachstr. 102", "city": "Bern", "website": "https://www.pathe.ch/", "url": "https://outnow.ch/Kinoprogramm/Bern/PatheWestside/", "hash": "c1"},
+    "q1": {"name": "CineABC", "city": "Bern", "url": "https://outnow.ch/Kinoprogramm/Bern/CineABC/", "hash": "c2"}
+  },
+  "screens": {
+    "sc1": {"nr": 1, "name": "1", "hash": "x1"},
+    "sc2": {"nr": 2, "name": "", "hash": "x2"},
+    "sc3": {"nr": 0, "name": "", "hash": "x3"},
+    "sc9": {"nr": 0, "name": "", "hash": "x9"}
+  },
+  "movies": {
+    "m1": {"year": 2026, "name": "Foghorn", "name_de": "Nebelhorn", "name_ori": "Foghorn", "imdb": "1", "tmdb": "movie/1", "url": "https://outnow.ch/Movies/2026/Foghorn/", "feature": {"de": {"tagline": "Kurz.", "synopsis": "Ein Leuchtturmwärter hört ein Signal.", "rating": "Gut."}}, "hash": "m1h"},
+    "m2": {"year": null, "name": "Bergdorf", "name_de": null, "name_ori": null, "tmdb": null, "url": null, "feature": [], "hash": "m2h"}
+  }
+}

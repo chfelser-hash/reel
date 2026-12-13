@@ -9,8 +9,8 @@ export const id = 'searchch';
 export const name = 'Pathé Westside (via search.ch)';
 export const url = 'https://search.ch/kino/Bern/Pathe-Westside';
 export const credit = { label: 'Pathé-Programm via search.ch', url };
-// Ersatz für die Quelle «pathe»: wird nur geholt, wenn Pathé selbst ausgeschaltet ist
-export const fallbackFor = 'pathe';
+// Letzter Ersatz: wird nur geholt, wenn weder Pathé noch OutNow laufen
+export const fallbackFor = 'outnow';
 export const offReason = 'Ausgeschaltet (SOURCES_OFF enthält «searchch»).';
 const BASE = 'https://search.ch';
 const PATHE = 'https://www.pathe.ch/en/cinemas/cinema-pathe-westside';

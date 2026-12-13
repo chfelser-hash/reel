@@ -23,3 +23,5 @@ services:
       # Westside-Programm über search.ch. Ohne search.ch (Pathé nur als Link): in einer Datei .env neben
       # dieser Datei «SOURCES_OFF=pathe,searchch» eintragen, dann «docker compose up -d».
       - SOURCES_OFF=${SOURCES_OFF:-pathe}
+      # Persönlicher OutNow-Schlüssel fürs Pathé-Programm: nur in .env eintragen (OUTNOW_TOKEN=…), nie hier
+      - OUTNOW_TOKEN=${OUTNOW_TOKEN:-}

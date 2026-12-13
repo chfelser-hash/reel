@@ -3,6 +3,11 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.6.0 – 2026-12-13
+- Pathé Westside über OutNow: Mit dem persönlichen OutNow-Zugang kommt das Westside-Programm 14 Tage im Voraus – mit Vorverkäufen wie Avengers: Doomsday, Sälen, Sprachfassungen, IMAX/3D/4DX und Ticketlink pro Vorstellung. Schlüssel als `OUTNOW_TOKEN=…` in die Datei `.env` auf der NAS, dann `sudo docker compose up -d`.
+- Reihenfolge Pathé → OutNow → search.ch: Ohne Schlüssel oder wenn OutNow ausgeschaltet ist, springt wie bisher search.ch ein. Es wird immer nur eine Quelle fürs Westside abgefragt.
+- Der Schlüssel erscheint nie in Logs, Fehlermeldungen oder der App.
+
 ## 1.5.1 – 2026-12-02
 - Pathé Westside über search.ch ist jetzt standardmässig eingeschaltet – nach dem Update ist das Westside-Programm ohne weitere Einstellung da. Ausschalten mit `SOURCES_OFF=pathe,searchch` in einer Datei `.env`.
 

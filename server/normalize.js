@@ -5,7 +5,7 @@
 /** Kino sichtbar, wenn seine Quelle oder ein Ersatz (alt) eingeschaltet ist */
 export const cinemaOn = (c, off) => !off.has(c.source) || (c.alt || []).some((a) => !off.has(a));
 export const CINEMAS = [
-  { id: 'pathe', name: 'Pathé Westside', short: 'Pathé', group: 'Pathé', source: 'pathe', alt: ['searchch'], url: 'https://www.pathe.ch/en/cinemas/cinema-pathe-westside' },
+  { id: 'pathe', name: 'Pathé Westside', short: 'Pathé', group: 'Pathé', source: 'pathe', alt: ['outnow', 'searchch'], url: 'https://www.pathe.ch/en/cinemas/cinema-pathe-westside' },
   { id: 'cinedome', name: 'Cinedome Muri', short: 'Cinedome', group: 'blue Cinema', source: 'cinedome', url: 'https://www.bluecinema.ch/de/cinemas/cinedome-bern' },
   { id: 'bubenberg', name: 'cineBubenberg', short: 'Bubenberg', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
   { id: 'club', name: 'cineClub', short: 'cineClub', group: 'Quinnie', source: 'quinnie', url: 'https://quinnie.ch/' },
@@ -173,10 +173,10 @@ export function safeUrl(u) {
 // ---------- Zusammenführen ----------
 // Reihenfolge, aus welcher Quelle ein Feld bevorzugt genommen wird
 const PREFER = {
-  title: ['cinedome', 'pathe', 'quinnie', 'rex', 'searchch'], // deutsche Titel zuerst
-  poster: ['pathe', 'cinedome', 'quinnie', 'rex', 'searchch'],
-  synopsis: ['pathe', 'cinedome', 'quinnie', 'rex', 'searchch'],
-  default: ['pathe', 'cinedome', 'quinnie', 'rex', 'searchch'],
+  title: ['cinedome', 'pathe', 'quinnie', 'rex', 'outnow', 'searchch'], // deutsche Titel zuerst
+  poster: ['pathe', 'cinedome', 'quinnie', 'rex', 'outnow', 'searchch'],
+  synopsis: ['pathe', 'cinedome', 'quinnie', 'rex', 'outnow', 'searchch'],
+  default: ['pathe', 'cinedome', 'quinnie', 'rex', 'outnow', 'searchch'],
 };
 const FIELDS = ['originalTitle', 'duration', 'age', 'year', 'country', 'director', 'cast', 'trailer', 'release'];
 
@@ -198,7 +198,7 @@ const compatible = (a, b, exact) => {
 export function mergeAll(results) {
   const groups = []; // {keys:Set, items:[{source, film}], duration, year}
   const byExt = new Map(); // source:ext → group
-  const order = ['pathe', 'searchch', 'cinedome', 'quinnie', 'rex'];
+  const order = ['pathe', 'outnow', 'searchch', 'cinedome', 'quinnie', 'rex'];
   const sorted = [...results].sort((a, b) => order.indexOf(a.source) - order.indexOf(b.source));
   for (const r of sorted) {
     for (const f of r.films) {

@@ -5,21 +5,35 @@ import * as blue from './sources/blue.js';
 import * as quinnie from './sources/quinnie.js';
 import * as rex from './sources/rex.js';
 import * as searchch from './sources/searchch.js';
+import * as outnow from './sources/outnow.js';
 import { mergeAll, CINEMAS, cinemaOn } from './normalize.js';
 import { zurichNow } from './util.js';
 
-export const SOURCES = [pathe, searchch, blue, quinnie, rex];
+// Reihenfolge zählt: ein Ersatz (fallbackFor) steht nach seiner Hauptquelle – Pathé → OutNow → search.ch
+export const SOURCES = [pathe, outnow, searchch, blue, quinnie, rex];
 
 /** Ausgeschaltete Quellen aus SOURCES_OFF (kommagetrennt, Standard «pathe» = Pathé über search.ch; leer = alle an) */
 export const offFromEnv = (v = process.env.SOURCES_OFF) => new Set(String(v ?? 'pathe').split(',').map((x) => x.trim()).filter(Boolean));
 
 /**
- * Tatsächlich ausgeschaltet: SOURCES_OFF plus jeder Ersatz (fallbackFor), dessen Hauptquelle eingeschaltet ist –
- * so werden Vorstellungen nie doppelt geholt.
+ * Tatsächlich ausgeschaltet: SOURCES_OFF, Quellen ohne Zugang (enabled() falsch, z.B. ohne OUTNOW_TOKEN) und jeder
+ * Ersatz (fallbackFor), dessen Hauptquelle läuft – so werden Vorstellungen nie doppelt geholt. Ketten wie
+ * Pathé → OutNow → search.ch gehen auf, weil ein Ersatz in SOURCES nach seiner Hauptquelle steht.
  */
 export function effectiveOff(sources, off) {
   const out = new Set(off);
-  for (const s of sources) if (s.fallbackFor && !off.has(s.fallbackFor) && sources.some((x) => x.id === s.fallbackFor)) out.add(s.id);
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  for (const s of sources) if (typeof s.enabled === 'function' && !s.enabled()) out.add(s.id);
+  const runner = new Map(); // Aufgabe (Quelle) → Quelle, die sie tatsächlich erfüllt
+  out.notNeeded = new Map(); // Ersatz aus, weil weiter oben in der Kette eine Quelle läuft → diese
+  out.coveredBy = new Map(); // Hauptquelle aus, aber ein Ersatz läuft → dieser
+  for (const s of sources) {
+    const up = s.fallbackFor && byId.has(s.fallbackFor) ? runner.get(s.fallbackFor) : null;
+    if (up) { out.add(s.id); runner.set(s.id, up); out.notNeeded.set(s.id, up); continue; }
+    if (out.has(s.id)) continue;
+    runner.set(s.id, s.id);
+    for (let p = s.fallbackFor; p && byId.has(p); p = byId.get(p).fallbackFor) if (!out.coveredBy.has(p)) out.coveredBy.set(p, s.id);
+  }
   return out;
 }
 
@@ -29,6 +43,11 @@ export function createFetcher({ store, get, log = console.log, sources = SOURCES
 
   async function runOne(src, today) {
     const lastTry = Date.now();
+    const prev = store.program.sources?.[src.id];
+    if (src.minIntervalMin && prev?.ok && prev.lastSuccess && lastTry - prev.lastSuccess < src.minIntervalMin * 60000) {
+      log(`Reel: ${src.name} – übersprungen, letzte Abfrage vor weniger als ${src.minIntervalMin / 60} h`);
+      return;
+    }
     try {
       const r = await src.load(get, { today });
       store.setSource(src.id, { ok: true, lastTry, lastSuccess: Date.now(), error: null, films: r.films, shows: r.shows });
@@ -50,7 +69,8 @@ export function createFetcher({ store, get, log = console.log, sources = SOURCES
     return running;
   }
 
-  return { run, isRunning: () => !!running, sources, off };
+  // off = SOURCES_OFF wie angegeben; buildProgram rechnet daraus selbst, was tatsächlich aus ist
+  return { run, isRunning: () => !!running, sources, off: given };
 }
 
 /** Zusammengeführtes Programm ab heute (vergangene Tage fallen weg) */
@@ -70,11 +90,13 @@ export function buildProgram(store, sources = SOURCES, now = zurichNow(), given 
     const e = store.program.sources[s.id] || {};
     if (off.has(s.id)) {
       // Ersatz nicht nötig, weil die Hauptquelle läuft / Hauptquelle durch einen Ersatz abgedeckt
-      const primaryOn = s.fallbackFor && !off.has(s.fallbackFor);
-      const covered = sources.some((x) => x.fallbackFor === s.id && !off.has(x.id));
-      const reason = primaryOn ? 'Nicht nötig – das Programm kommt direkt vom Kino.'
-        : covered ? `${s.offReason || 'Ausgeschaltet.'} Ersatz eingeschaltet: ${sources.find((x) => x.fallbackFor === s.id && !off.has(x.id)).name}.`
-          : s.offReason || 'Ausgeschaltet (SOURCES_OFF)';
+      const name = (id) => sources.find((x) => x.id === id).name;
+      const needless = off.notNeeded.get(s.id);
+      const covered = off.coveredBy.has(s.id);
+      const base = given.has(s.id) && s.enabled ? 'Ausgeschaltet (SOURCES_OFF).' : s.offReason || 'Ausgeschaltet (SOURCES_OFF).';
+      const reason = needless ? `Nicht nötig – ${name(needless)} läuft.`
+        : covered ? `${base} Ersatz eingeschaltet: ${name(off.coveredBy.get(s.id))}.`
+          : base;
       // Als Link «Nicht in Reel» nur Kinos, die wirklich fehlen (kein Ersatz, selbst kein Ersatz)
       return { id: s.id, name: s.name, off: true, url: s.url || null, reason, elsewhere: !s.fallbackFor && !covered, ok: null, shows: 0 };
     }

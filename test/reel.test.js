@@ -14,6 +14,7 @@ import * as pathe from '../server/sources/pathe.js';
 import * as blue from '../server/sources/blue.js';
 import * as rex from '../server/sources/rex.js';
 import * as searchch from '../server/sources/searchch.js';
+import * as outnow from '../server/sources/outnow.js';
 import { createFetcher, buildProgram, SOURCES, offFromEnv, effectiveOff } from '../server/fetcher.js';
 import { Store, migrate, cleanLists, cleanPrefs } from '../server/store.js';
 import * as R from '../public/js/reel.js';
@@ -313,7 +314,7 @@ test('Abruf: Fehler einer Quelle lässt den alten Stand stehen; Programm ab heut
   assert.equal(again.program.sources.eins.shows.length, 2);
   assert.match(again.snapshot('test'), /^test-/);
   assert.ok(again.listBackups().length >= 1);
-  assert.equal(SOURCES.length, 5);
+  assert.equal(SOURCES.length, 6);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -579,8 +580,8 @@ test('search.ch: Tage, Seiten, Säle, Formate, Sprache und Originalsprache', asy
 
 test('search.ch als Ersatz für Pathé: nur wenn Pathé aus ist, Quellenangabe, keine doppelten Vorstellungen', async () => {
   // Pathé an → Ersatz automatisch aus
-  assert.deepEqual([...effectiveOff(SOURCES, new Set())], ['searchch']);
-  assert.deepEqual([...effectiveOff(SOURCES, new Set(['pathe']))], ['pathe']);
+  assert.deepEqual([...effectiveOff(SOURCES, new Set())].sort(), ['outnow', 'searchch']);
+  assert.deepEqual([...effectiveOff(SOURCES, new Set(['pathe']))].sort(), ['outnow', 'pathe'], 'ohne OUTNOW_TOKEN springt search.ch ein');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-sch-'));
   const store = new Store(dir);
   const calls = [];
@@ -627,4 +628,79 @@ test('Abruf: längere Pause für search.ch', async () => {
   await g('https://search.ch/a', { as: 'text' });
   await g('https://search.ch/b', { as: 'text' });
   assert.ok(times[1] - times[0] >= 1900, 'mindestens 2 s zwischen zwei Seiten');
+});
+
+test('OutNow: nur Pathé Westside, fehlende Werte, Schlüssel bleibt geheim', async () => {
+  const r = await outnow.load(get, { token: 'test-token' });
+  assert.deepEqual(r.shows.map((x) => x.id), ['outnow:s1', 'outnow:s3', 'outnow:s2', 'outnow:s4'], 'nur Westside, ohne kaputte Einträge, nach Zeit');
+  assert.ok(r.shows.every((x) => x.cinema === 'pathe'));
+  const [s1, s3, s2, s4] = r.shows;
+  assert.deepEqual([s1.hall, s1.lang.label, s1.formats, s1.start], ['1', 'E/d/f', ['IMAX'], `${today}T20:15`]);
+  assert.match(s1.url, /#screening-s1$/);
+  assert.deepEqual([s2.hall, s2.lang.de, s2.formats], [null, true, ['3D', '4DX']], 'Saal 0 ohne Namen = unbekannt');
+  assert.deepEqual([s3.hall, s3.lang.label, s3.start, s3.url], [null, '', `${addDays(today, 1)}T09:30`, outnow.url], 'ohne Sprache, Saal und Ticketlink');
+  assert.equal(s4.hall, '2');
+  const neb = r.films.find((f) => f.ext === 'm1');
+  assert.deepEqual([neb.title, neb.originalTitle, neb.year, neb.age, neb.originalLanguage], ['Nebelhorn', 'Foghorn', 2026, '12 (14)', 'en']);
+  assert.equal(neb.synopsis, 'Ein Leuchtturmwärter hört ein Signal.');
+  assert.equal(r.films.find((f) => f.ext === 'm2').originalLanguage, null);
+  assert.equal(r.films.find((f) => f.ext.startsWith('t:')).title, 'Festtagsspass mit Peppa - Das Kinoerlebnis', 'Sonderanlass ohne Film');
+
+  await assert.rejects(outnow.load(get, { token: '' }), /OUTNOW_TOKEN fehlt/);
+  // Fehler ohne Schlüssel im Text
+  await assert.rejects(outnow.load(async () => { throw new Error('Fehler bei ?token=geheim-123'); }, { token: 'geheim-123' }),
+    (e) => !e.message.includes('geheim-123') && /OutNow:/.test(e.message));
+  assert.throws(() => outnow.parseSchedule({ foo: 1 }), /unerwartetes Format/);
+  assert.throws(() => outnow.parseSchedule({ schedule: [], cinemas: { a: { name: 'Rex' } } }), /nicht im Feed/);
+  await assert.rejects(outnow.load(async () => ({ schedule: [], cinemas: { a: { name: 'Pathé Westside' } }, screens: {}, movies: {} }), { token: 't' }), /keine Vorstellungen/);
+  assert.equal(outnow.enabled({}), false);
+  assert.equal(outnow.enabled({ OUTNOW_TOKEN: ' x ' }), true);
+});
+
+test('Ersatzkette Pathé → OutNow → search.ch', async () => {
+  const old = process.env.OUTNOW_TOKEN;
+  try {
+    delete process.env.OUTNOW_TOKEN;
+    assert.deepEqual([...effectiveOff(SOURCES, new Set(['pathe']))].sort(), ['outnow', 'pathe']);
+    process.env.OUTNOW_TOKEN = 'test-token';
+    assert.deepEqual([...effectiveOff(SOURCES, new Set(['pathe']))].sort(), ['pathe', 'searchch']);
+    assert.deepEqual([...effectiveOff(SOURCES, new Set())].sort(), ['outnow', 'searchch']);
+    assert.deepEqual([...effectiveOff(SOURCES, new Set(['pathe', 'outnow']))].sort(), ['outnow', 'pathe']);
+
+    const store = new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'reel-on-')));
+    const calls = [];
+    const off = offFromEnv('pathe');
+    const f = createFetcher({ store, get: async (u, o) => { calls.push(u); return get(u, o); }, off, log: () => {} });
+    await f.run();
+    assert.ok(calls.some((u) => u.startsWith('https://api.outnow.ch/')));
+    assert.ok(!calls.some((u) => u.includes('search.ch') || u.includes('pathe.ch')), 'kein search.ch, kein Pathé');
+    const p = buildProgram(store, SOURCES, zurichNow(), f.off);
+    const st = Object.fromEntries(p.sources.map((x) => [x.id, x]));
+    assert.equal(st.outnow.ok, true);
+    assert.equal(st.outnow.credit.label, 'Pathé-Programm via OutNow');
+    assert.match(st.searchch.reason, /Nicht nötig – Pathé Westside \(via OutNow\) läuft/);
+    assert.match(st.pathe.reason, /Ersatz eingeschaltet: Pathé Westside \(via OutNow\)/);
+    assert.equal(st.pathe.elsewhere, false);
+    assert.ok(p.shows.some((x) => x.source === 'outnow' && x.cinema === 'pathe'));
+    assert.ok(!JSON.stringify(p).includes('test-token'), 'Schlüssel nie im Programm');
+    // Zweiter Abruf innert 3 h: OutNow wird nicht nochmals gefragt, die Daten bleiben
+    calls.length = 0;
+    await f.run();
+    assert.ok(!calls.some((u) => u.includes('outnow')), 'höchstens alle 3 Stunden');
+    assert.ok(buildProgram(store, SOURCES, zurichNow(), f.off).shows.some((x) => x.source === 'outnow'));
+    // Nebelhorn aus OutNow und von den Kinos: ein Film
+    const nebs = Object.values(p.films).filter((x) => x.title === 'Nebelhorn');
+    assert.equal(nebs.length, 1);
+    assert.ok(nebs[0].links?.outnow);
+    assert.equal(nebs[0].origDe, false);
+
+    // Ohne Schlüssel: Grund nennt den fehlenden Zugang, search.ch springt ein
+    delete process.env.OUTNOW_TOKEN;
+    const p2 = buildProgram(store, SOURCES, zurichNow(), off);
+    const o2 = p2.sources.find((x) => x.id === 'outnow');
+    assert.match(o2.reason, /OUTNOW_TOKEN fehlt.*Ersatz eingeschaltet: Pathé Westside \(via search\.ch\)/);
+    assert.equal(o2.elsewhere, false);
+  } finally {
+    if (old === undefined) delete process.env.OUTNOW_TOKEN; else process.env.OUTNOW_TOKEN = old;
+  }
 });

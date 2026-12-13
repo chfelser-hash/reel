@@ -4,7 +4,7 @@ import { state, routeArg, now, hideFilm, unhideFilm, hiddenOf, HIDE_LABEL } from
 import { nextShows, fmtDateLong, fmtRelease, dayOf } from '../reel.js';
 import { poster, filmMeta, timeChip, watchButton, cinemaName, emptyState } from './shared.js';
 
-const SOURCE_NAMES = { pathe: 'Pathé', cinedome: 'blue Cinema', quinnie: 'Quinnie', rex: 'Rex', searchch: 'search.ch' };
+const SOURCE_NAMES = { pathe: 'Pathé', cinedome: 'blue Cinema', quinnie: 'Quinnie', rex: 'Rex', searchch: 'search.ch', outnow: 'OutNow' };
 
 export function renderFilm(root) {
   const d = state.data;
