@@ -108,6 +108,14 @@ test('Alle Filme der nächsten Tage', { timeout: 60000 }, async () => {
   await page.click('.sort-toggle .chip:has-text("Nächste zuerst")');
   await page.waitForTimeout(100);
   assert.equal(await page.evaluate(() => localStorage.getItem('reel-sort')), 'naechste');
+  // Zeitraum: Standard 1 Woche, umschaltbar, im Konto gespeichert
+  assert.match(await page.textContent('.all-head .day-title'), /nächste Woche/);
+  assert.match(await page.textContent('.range-toggle .chip.on'), /1 Woche/);
+  await page.click('.range-toggle .chip:has-text("1 Monat")');
+  await page.waitForFunction(() => document.querySelector('.all-head .day-title')?.textContent.includes('nächster Monat'));
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('reel-filters'))).days, 30);
+  await page.click('.range-toggle .chip:has-text("1 Woche")');
+  await page.waitForFunction(() => document.querySelector('.all-head .day-title')?.textContent.includes('nächste Woche'));
   await page.click('.view-toggle .chip:has-text("Filme")');
 });
 

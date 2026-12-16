@@ -1,7 +1,7 @@
 // Programm: Tag wählen, nach Film gruppiert oder nach Uhrzeit, Suche und Filter.
 import { h, fill, modal, chips } from '../ui.js';
 import { state, setFilters, setView, setDay, setSort, now } from '../app.js';
-import { showsOfDay, daysWithShows, groupByFilm, allFilms, fmtDay, fmtDateLong, activeFilterCount, genresOf, LANGS, FROM, FORMATS, timeOf, dayOf, DEFAULT_FILTERS } from '../reel.js';
+import { showsOfDay, daysWithShows, groupByFilm, allFilms, fmtDay, fmtDateLong, activeFilterCount, genresOf, LANGS, FROM, FORMATS, RANGES, rangeEnd, timeOf, dayOf, DEFAULT_FILTERS } from '../reel.js';
 import { poster, filmMeta, timeChip, watchButton, filmMenu, filmLink, cinemaName, emptyState, hallLabel } from './shared.js';
 
 export function renderProgram(root) {
@@ -10,8 +10,10 @@ export function renderProgram(root) {
   const n = now();
   const today = n.slice(0, 10);
   const days = daysWithShows(d, f, n);
-  // Gewählter Tag bleibt, auch wenn Suche/Filter dort gerade nichts finden (nur vergangene Tage fallen weg)
-  if (!state.day || state.day < today) state.day = days[0]?.date || today;
+  // Gewählter Tag bleibt, auch wenn Suche/Filter dort gerade nichts finden (nur vergangene Tage und Tage
+  // ausserhalb des Zeitraums fallen weg)
+  const end = rangeEnd(today, f.days);
+  if (!state.day || state.day < today || (end && state.day >= end)) state.day = days[0]?.date || today;
   const day = state.day;
   if (!days.some((x) => x.date === day)) days.push({ date: day, count: 0 }) && days.sort((a, b) => a.date.localeCompare(b.date));
   const shows = showsOfDay(d, f, day, n);
@@ -63,9 +65,12 @@ function allView(n) {
   const today = n.slice(0, 10);
   const list = allFilms(state.data, state.filters, n, state.sort);
   if (!state.data.shows.length) return null;
+  const range = RANGES.find((x) => x.value === state.filters.days);
   const head = h('div', { class: 'all-head' },
-    h('h1', { class: 'day-title' }, 'Alle Filme', h('span', { class: 'muted small' }, ` ${list.length} Filme`)),
-    chips([{ value: 'titel', label: 'A–Z' }, { value: 'naechste', label: 'Nächste zuerst' }], state.sort, setSort, 'sort-toggle'));
+    h('h1', { class: 'day-title' }, 'Alle Filme', h('span', { class: 'muted small' }, ` ${range.value ? range.long + ' · ' : ''}${list.length} Filme`)),
+    h('div', { class: 'all-controls' },
+      chips([{ value: 'titel', label: 'A–Z' }, { value: 'naechste', label: 'Nächste zuerst' }], state.sort, setSort, 'sort-toggle'),
+      chips(RANGES, state.filters.days, (v) => setFilters({ days: v }), 'range-toggle')));
   if (!list.length) return [head, noMatch()];
   const span = (a, b) => (dayOf(a) === dayOf(b) ? fmtDay(dayOf(a), today) : `${fmtDay(dayOf(a), today)} – ${fmtDay(dayOf(b), today)}`);
   return [head, h('ul', { class: 'films' }, ...list.map((g) => h('li', { class: 'film-card' },
@@ -136,6 +141,8 @@ export function openFilters() {
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Kinos'), h('p', { class: 'hint' }, 'Nichts angehakt = alle Kinos.'), cinemaBox),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Sprache'), chips(LANGS, f.lang, (v) => setFilters({ lang: v }))),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Beginn'), chips(FROM, f.from, (v) => setFilters({ from: v }))),
+    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Zeitraum'), h('p', { class: 'hint' }, 'Welche Tage die Tagesleiste und «Alle» zeigen.'),
+      chips(RANGES, f.days, (v) => setFilters({ days: v }))),
     h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Format'),
       h('div', { class: 'checks' }, ...FORMATS.map((x) => h('label', { class: 'pick' },
         h('input', { type: 'checkbox', checked: f.formats.includes(x), onchange: (e) => {
@@ -148,7 +155,7 @@ export function openFilters() {
         h('option', { value: '' }, 'Alle Genres'),
         ...genres.map((g) => h('option', { value: g, selected: g === f.genre }, g)))) : null);
   modal('Filter', content, [
-    { label: 'Zurücksetzen', onClick: () => { setFilters({ ...DEFAULT_FILTERS, q: state.filters.q }); } },
+    { label: 'Zurücksetzen', onClick: () => { setFilters({ ...DEFAULT_FILTERS, q: state.filters.q, days: state.filters.days }); } },
     { label: 'Fertig', primary: true },
   ]);
 }
@@ -167,8 +174,10 @@ function elsewhere() {
 
 function noMatch() {
   const any = activeFilterCount(state.filters) || state.filters.q;
-  return emptyState(any ? (state.view === 'alle' ? 'Nichts passt zu Suche und Filtern.' : 'Für diesen Tag passt nichts zu Suche und Filtern.') : 'An diesem Tag sind keine Vorstellungen mehr.',
-    any ? h('button', { class: 'btn', onclick: () => setFilters({ ...DEFAULT_FILTERS, lang: 'all' }) }, 'Alle Vorstellungen zeigen') : null);
+  const alle = state.view === 'alle';
+  return emptyState(any ? (alle ? 'Nichts passt zu Suche und Filtern.' : 'Für diesen Tag passt nichts zu Suche und Filtern.') : alle ? 'In diesem Zeitraum sind keine Vorstellungen.' : 'An diesem Tag sind keine Vorstellungen mehr.',
+    any ? h('button', { class: 'btn', onclick: () => setFilters({ ...DEFAULT_FILTERS, lang: 'all', days: state.filters.days }) }, 'Alle Vorstellungen zeigen')
+      : alle && state.filters.days && state.data.shows.length ? h('button', { class: 'btn', onclick: () => setFilters({ days: 0 }) }, 'Ganzen Zeitraum zeigen') : null);
 }
 
 function firstRun() {

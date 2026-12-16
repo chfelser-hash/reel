@@ -40,7 +40,16 @@ export function localStamp(d = new Date()) {
 
 // ---------- Filter ----------
 // Standard: Originalversion – keine Synchronfassungen
-export const DEFAULT_FILTERS = { cinemas: [], lang: 'ov', from: 0, formats: [], genre: '', q: '' };
+export const DEFAULT_FILTERS = { cinemas: [], lang: 'ov', from: 0, formats: [], genre: '', q: '', days: 7 };
+/** Zeitraum ab heute für «Alle» und die Tagesleiste (0 = alles) – kein Filter im engeren Sinn, zählt nicht im Badge */
+export const RANGES = [
+  { value: 7, label: '1 Woche', long: 'nächste Woche' },
+  { value: 14, label: '2 Wochen', long: 'nächste 2 Wochen' },
+  { value: 30, label: '1 Monat', long: 'nächster Monat' },
+  { value: 0, label: 'Alles', long: 'alles' },
+];
+/** Erster Tag ausserhalb des Zeitraums (oder null = unbegrenzt) */
+export const rangeEnd = (today, days) => (days ? addDays(today, days) : null);
 export const LANGS = [
   { value: 'all', label: 'Alle' },
   { value: 'de', label: 'Deutsch' },
@@ -63,6 +72,7 @@ export function cleanFilters(f) {
   if (Array.isArray(f.formats)) d.formats = f.formats.filter((x) => FORMATS.includes(x));
   if (typeof f.genre === 'string') d.genre = f.genre;
   if (typeof f.q === 'string') d.q = f.q.slice(0, 80);
+  if (RANGES.some((x) => x.value === Number(f.days))) d.days = Number(f.days);
   return d;
 }
 
@@ -111,14 +121,15 @@ export function shiftMinutes(stamp, min) {
 }
 
 /** Tage mit (gefilterten) Vorstellungen ab heute: [{date, count}] */
-export function daysWithShows(data, f, now = localStamp(), max = 21) {
+export function daysWithShows(data, f, now = localStamp(), max = 31) {
   const today = now.slice(0, 10);
   const cutoff = shiftMinutes(now, -10);
+  const end = rangeEnd(today, f.days);
   const counts = new Map();
   const hid = hiddenIds(data);
   for (const s of data.shows) {
     const d = dayOf(s.start);
-    if (hid.has(s.film) || d < today || s.start < cutoff || !matchShow(s, f, data.films[s.film]) || !matchFilm(data.films[s.film], f)) continue;
+    if (hid.has(s.film) || d < today || (end && d >= end) || s.start < cutoff || !matchShow(s, f, data.films[s.film]) || !matchFilm(data.films[s.film], f)) continue;
     counts.set(d, (counts.get(d) || 0) + 1);
   }
   return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(0, max).map(([date, count]) => ({ date, count }));
@@ -188,11 +199,12 @@ export function placeLabel(show, cinemas) {
  */
 export function allFilms(data, f, now = localStamp(), sort = 'titel') {
   const cutoff = shiftMinutes(now, -10);
+  const end = rangeEnd(now.slice(0, 10), f.days);
   const map = new Map();
   const hid = hiddenIds(data);
   for (const s of data.shows) {
     const film = data.films[s.film];
-    if (hid.has(s.film) || s.start < cutoff || !film || !matchShow(s, f, film) || !matchFilm(film, f)) continue;
+    if (hid.has(s.film) || s.start < cutoff || (end && dayOf(s.start) >= end) || !film || !matchShow(s, f, film) || !matchFilm(film, f)) continue;
     if (!map.has(s.film)) map.set(s.film, []);
     map.get(s.film).push(s);
   }

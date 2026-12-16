@@ -37,6 +37,7 @@ export function cleanLists(d) {
 /** Anzeige-Einstellungen eines Kontos (Kinos, Sprache, Beginn, Format, Genre, Ansicht, Sortierung) */
 const LANGS = ['all', 'de', 'ov'];
 const FROMS = [0, 17, 19, 21];
+const DAYS = [0, 7, 14, 30];
 const FORMATS = ['3D', 'IMAX', '4DX'];
 export function cleanPrefs(p) {
   if (!p || typeof p !== 'object') return null;
@@ -48,6 +49,7 @@ export function cleanPrefs(p) {
       from: FROMS.includes(Number(f.from)) ? Number(f.from) : 0,
       formats: (Array.isArray(f.formats) ? f.formats : []).filter((x) => FORMATS.includes(x)),
       genre: typeof f.genre === 'string' ? f.genre.slice(0, 40) : '',
+      days: DAYS.includes(Number(f.days)) ? Number(f.days) : 7,
     },
     view: ['film', 'zeit', 'alle'].includes(p.view) ? p.view : 'film',
     sort: p.sort === 'naechste' ? 'naechste' : 'titel',

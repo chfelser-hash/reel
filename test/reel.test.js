@@ -380,8 +380,11 @@ test('Daten: Listen aufräumen, alter Stand (ohne Konten) wird übernommen', () 
 test('Anzeige-Einstellungen im Konto: aufräumen', () => {
   assert.equal(cleanPrefs(null), null);
   const p = cleanPrefs({ filters: { cinemas: ['rex', 'BÖSE<x>', 3], lang: 'xx', from: '19', formats: ['IMAX', 'VHS'], genre: 7 }, view: 'alle', sort: 'naechste', at: 5 });
-  assert.deepEqual(p, { filters: { cinemas: ['rex'], lang: 'ov', from: 19, formats: ['IMAX'], genre: '' }, view: 'alle', sort: 'naechste', at: 5 });
-  assert.deepEqual(cleanPrefs({}).filters, { cinemas: [], lang: 'ov', from: 0, formats: [], genre: '' });
+  assert.deepEqual(p, { filters: { cinemas: ['rex'], lang: 'ov', from: 19, formats: ['IMAX'], genre: '', days: 7 }, view: 'alle', sort: 'naechste', at: 5 });
+  assert.deepEqual(cleanPrefs({}).filters, { cinemas: [], lang: 'ov', from: 0, formats: [], genre: '', days: 7 });
+  assert.equal(cleanPrefs({ filters: { days: '30' } }).filters.days, 30);
+  assert.equal(cleanPrefs({ filters: { days: 0 } }).filters.days, 0, '0 = alles');
+  assert.equal(cleanPrefs({ filters: { days: 99 } }).filters.days, 7);
   assert.equal(cleanPrefs({ view: 'x' }).view, 'film');
   assert.equal(migrate({ schema: 2, users: [{ id: 'u', name: 'A', hash: 'h', salt: 's', prefs: { view: 'zeit' } }] }).users[0].prefs.view, 'zeit');
 });
@@ -537,6 +540,34 @@ test('Oberfläche: Tage, Gruppieren, Genres, Vorschau, nächste Vorstellungen', 
   assert.deepEqual([...R.hiddenIds({})], []);
   assert.deepEqual(R.allFilms(data, R.cleanFilters({}), `${D}T08:00`).map((x) => x.film.id), ['alpha'], 'Standard OV: Synchronfassungen (beta, zeta) fallen weg');
   assert.equal(R.dayOf(`${D}T21:15`), D);
+});
+
+test('Zeitraum: Standard 1 Woche, wirkt auf «Alle» und die Tagesleiste', () => {
+  assert.equal(R.DEFAULT_FILTERS.days, 7);
+  assert.equal(R.cleanFilters({ days: '14' }).days, 14);
+  assert.equal(R.cleanFilters({ days: 5 }).days, 7);
+  assert.equal(R.rangeEnd(D, 7), R.addDays(D, 7));
+  assert.equal(R.rangeEnd(D, 0), null);
+  const far = {
+    ...data,
+    films: { ...data.films, feb: { id: 'feb', title: 'Februar-Film', genres: [] } },
+    shows: [...data.shows,
+      show('w6', 'feb', `${R.addDays(D, 6)}T20:00`), // letzter Tag der Woche
+      show('w7', 'feb', `${R.addDays(D, 7)}T20:00`),
+      show('m', 'feb', `${R.addDays(D, 20)}T20:00`),
+      show('x', 'feb', `${R.addDays(D, 45)}T20:00`)],
+  };
+  const F = (days) => R.cleanFilters({ lang: 'all', days });
+  const feb = (days) => R.allFilms(far, F(days), `${D}T08:00`).find((x) => x.film.id === 'feb');
+  assert.deepEqual(feb(7).shows.map((s) => s.id), ['w6'], 'Woche = heute plus 6 Tage');
+  assert.deepEqual(feb(14).shows.map((s) => s.id), ['w6', 'w7']);
+  assert.deepEqual(feb(30).shows.map((s) => s.id), ['w6', 'w7', 'm']);
+  assert.deepEqual(feb(0).shows.map((s) => s.id), ['w6', 'w7', 'm', 'x'], 'Alles');
+  assert.equal(R.allFilms({ ...far, shows: far.shows.filter((s) => s.id === 'm') }, F(7), `${D}T08:00`).length, 0, 'erst später → nicht in der Woche');
+  const days = (n) => R.daysWithShows(far, F(n), `${D}T08:00`).map((x) => x.date);
+  assert.ok(days(7).every((x) => x < R.addDays(D, 7)));
+  assert.ok(days(7).includes(R.addDays(D, 6)));
+  assert.ok(days(0).includes(R.addDays(D, 45)));
 });
 
 test('search.ch: Tage, Seiten, Säle, Formate, Sprache und Originalsprache', async () => {

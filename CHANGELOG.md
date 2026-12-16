@@ -3,6 +3,10 @@
 Neueste Version zuoberst. Format: `## Version – Datum`, darunter je eine Zeile pro Änderung.
 Die Version steht auch in `package.json` und unter «Einstellungen → Über Reel».
 
+## 1.7.0 – 2026-12-16
+- Zeitraum: «Alle» zeigt standardmässig nur Filme der nächsten Woche. Umschalten auf 2 Wochen, 1 Monat oder alles direkt in der Ansicht «Alle» oder im Filterdialog; die Wahl gilt auch für die Tagesleiste von «Filme» und «Zeit» und wird pro Konto gespeichert.
+- Vorschau, Merkliste und Filmansicht zeigen weiterhin alle Vorstellungen.
+
 ## 1.6.0 – 2026-12-13
 - Pathé Westside über OutNow: Mit dem persönlichen OutNow-Zugang kommt das Westside-Programm 14 Tage im Voraus – mit Vorverkäufen wie Avengers: Doomsday, Sälen, Sprachfassungen, IMAX/3D/4DX und Ticketlink pro Vorstellung. Schlüssel als `OUTNOW_TOKEN=…` in die Datei `.env` auf der NAS, dann `sudo docker compose up -d`.
 - Reihenfolge Pathé → OutNow → search.ch: Ohne Schlüssel oder wenn OutNow ausgeschaltet ist, springt wie bisher search.ch ein. Es wird immer nur eine Quelle fürs Westside abgefragt.

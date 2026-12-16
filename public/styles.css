@@ -190,6 +190,8 @@ main { max-width: 860px; }
 .day-title { font-size: 1.15rem; margin: .5rem 0 .6rem; }
 .all-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; margin: .3rem 0 .4rem; }
 .all-head .day-title { margin: 0; }
+.all-controls { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+@media (max-width: 520px) { .all-controls { justify-content: flex-start; width: 100%; } }
 .all-when { font-size: .88rem; }
 .more { align-self: center; }
 .active-filters { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .3rem; }
