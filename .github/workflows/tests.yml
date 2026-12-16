@@ -72,6 +72,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+      - name: Basis-Image holen (Docker Hub, sonst offizieller Spiegel bei AWS – Docker Hub drosselt GitHub manchmal)
+        run: |
+          docker pull node:22-alpine || {
+            docker pull public.ecr.aws/docker/library/node:22-alpine &&
+            docker tag public.ecr.aws/docker/library/node:22-alpine node:22-alpine; }
       - name: Image bauen
         run: docker build -t reel-test .
       - name: Container starten und prüfen
